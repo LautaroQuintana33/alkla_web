@@ -37,11 +37,14 @@ INSTAGRAM_URL: 'https://www.instagram.com/tu_usuario/',
 
 1. Creá una planilla de Google Sheets con las siguientes columnas exactas en la fila 1:
 
-| modelo | color | talles | imagen | activo |
-| --- | --- | --- | --- | --- |
-| Nike Air Max TL 2.5 | Negro / Dorado | 38, 39, 40, 41, 42 | https://drive.google.com/file/d/ID_IMAGEN/view?usp=sharing | SI |
-| Nike Air Max TL 2.5 | Blanco / Plata | 39, 40, 41, 43 | https://drive.google.com/file/d/ID_IMAGEN_2/view?usp=sharing | SI |
-| Adidas Samba OG | Blanco / Negro | 36, 37, 38, 39, 40 | https://drive.google.com/open?id=ID_IMAGEN_3 | NO |
+| modelo | color | precio | talles | imagen | activo |
+| --- | --- | --- | --- | --- | --- |
+| Nike Air Max TL 2.5 | Negro / Dorado | 189000 | 38, 39, 40, 41, 42 | https://drive.google.com/file/d/ID_IMAGEN/view?usp=sharing | SI |
+| Nike Air Max TL 2.5 | Blanco / Plata | 189000 | 39, 40, 41, 43 | https://drive.google.com/file/d/ID_IMAGEN_2/view?usp=sharing | SI |
+| Adidas Samba OG | Blanco / Negro | 149000 | 36, 37, 38, 39, 40 | https://drive.google.com/open?id=ID_IMAGEN_3 | NO |
+
+- **Columna `precio` (opcional):** podés escribir solo el número (ej. `189000`, se formatea solo como `$ 189.000`) o texto con moneda (ej. `$189.000` o `USD 120`).
+- **No hace falta borrar `MOCK_PRODUCTS`:** en cuanto pegues tu `SHEET_CSV_URL` real en `js/config.js`, la web ignora automáticamente los datos de prueba.
 
 - **Agrupación inteligente:** si varias filas tienen exactamente el mismo `modelo` y distinto `color`, la web las agrupa en una sola tarjeta con selector de colores y cambio dinámico de foto.
 - **Imágenes desde Google Drive:** compartí cada foto en Drive como *"Cualquier persona con el enlace (Lector)"* y pegá el link normal en la columna `imagen`. La web lo convierte automáticamente a `https://lh3.googleusercontent.com/d/{ID}`.

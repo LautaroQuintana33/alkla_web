@@ -116,6 +116,7 @@ window.AlklaApp = (() => {
     modalImage: document.getElementById('modal-image'),
     modalImageBadge: document.getElementById('modal-image-badge'),
     modalTitle: document.getElementById('modal-title'),
+    modalPrice: document.getElementById('modal-price'),
     modalSelectedColor: document.getElementById('modal-selected-color'),
     modalColors: document.getElementById('modal-colors'),
     modalSizesSection: document.getElementById('modal-sizes-section'),
@@ -436,6 +437,18 @@ window.AlklaApp = (() => {
       title.className = 'card-title';
       title.textContent = product.model;
 
+      // Precio de la zapatilla (si está cargado en la planilla)
+      const displayPrice =
+        coverVariant.price ||
+        product.variants.find((v) => v.price)?.price ||
+        '';
+      let priceEl = null;
+      if (displayPrice) {
+        priceEl = document.createElement('p');
+        priceEl.className = 'card-price';
+        priceEl.textContent = displayPrice;
+      }
+
       // Muestras de color disponibles
       const variantsRow = document.createElement('div');
       variantsRow.className = 'card-variants-row';
@@ -461,7 +474,9 @@ window.AlklaApp = (() => {
       cta.className = 'card-cta';
       cta.textContent = 'Elegir talle';
 
-      body.append(title, variantsRow, sizesPreview, cta);
+      body.append(title);
+      if (priceEl) body.append(priceEl);
+      body.append(variantsRow, sizesPreview, cta);
       card.append(media, body);
 
       // Eventos de apertura del modal
@@ -522,6 +537,16 @@ window.AlklaApp = (() => {
 
     dom.modalImageBadge.textContent = variant.color;
     dom.modalSelectedColor.textContent = variant.color;
+
+    const variantPrice =
+      variant.price || product.variants.find((v) => v.price)?.price || '';
+    if (variantPrice) {
+      dom.modalPrice.textContent = variantPrice;
+      dom.modalPrice.hidden = false;
+    } else {
+      dom.modalPrice.textContent = '';
+      dom.modalPrice.hidden = true;
+    }
 
     // Botones de color
     dom.modalColors.innerHTML = '';

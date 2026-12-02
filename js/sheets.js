@@ -202,6 +202,47 @@ window.AlklaSheets = (() => {
   };
 
   /**
+   * Formatea un precio proveniente de la planilla.
+   * - Si es numérico puro (ej. "185000" o "185.000"), devuelve "$ 185.000".
+   * - Si ya incluye símbolo o texto (ej. "$185.000", "USD 120"), lo conserva.
+   * - Si está vacío, devuelve cadena vacía.
+   * @param {string|number} rawPrice
+   * @returns {string}
+   */
+  const formatPrice = (rawPrice) => {
+    const raw = String(rawPrice ?? '').trim();
+    if (!raw) return '';
+
+    // Si ya tiene letras o signo de moneda (ej. "$", "USD", "Consultar"), respetarlo
+    if (/[$€£a-zA-Z]/.test(raw)) {
+      return raw;
+    }
+
+    // Normalizar separadores de miles/decimales comunes (ej. 185000, 185.000, 185.000,50)
+    let normalized = raw.replace(/\s+/g, '');
+    if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(normalized)) {
+      normalized = normalized.replace(/\./g, '').replace(',', '.');
+    } else if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(normalized)) {
+      normalized = normalized.replace(/,/g, '');
+    } else {
+      normalized = normalized.replace(',', '.');
+    }
+
+    const numeric = Number(normalized);
+    if (Number.isNaN(numeric) || numeric <= 0) {
+      return raw;
+    }
+
+    const hasDecimals = !Number.isInteger(numeric);
+    const formatted = new Intl.NumberFormat('es-AR', {
+      minimumFractionDigits: hasDecimals ? 2 : 0,
+      maximumFractionDigits: hasDecimals ? 2 : 0,
+    }).format(numeric);
+
+    return `$ ${formatted}`;
+  };
+
+  /**
    * Agrupa filas con exactamente el mismo "modelo" pero distinto "color"
    * en una sola tarjeta de producto con múltiples variantes.
    * @param {Array<Object>} rawRows
@@ -218,6 +259,7 @@ window.AlklaSheets = (() => {
       if (!modelName) return;
 
       const colorName = String(row.color ?? 'Único').trim() || 'Único';
+      const priceLabel = formatPrice(row.precio ?? row.price ?? '');
       const sizes = parseSizes(row.talles ?? row.talle ?? row.sizes ?? '');
       const imageUrl = normalizeDriveImageUrl(row.imagen ?? row.foto ?? row.image ?? '');
 
@@ -241,9 +283,13 @@ window.AlklaSheets = (() => {
         if (!existingVariant.image && imageUrl) {
           existingVariant.image = imageUrl;
         }
+        if (!existingVariant.price && priceLabel) {
+          existingVariant.price = priceLabel;
+        }
       } else {
         product.variants.push({
           color: colorName,
+          price: priceLabel,
           sizes,
           image: imageUrl,
         });
@@ -313,6 +359,7 @@ window.AlklaSheets = (() => {
   return {
     normalizeKey,
     normalizeDriveImageUrl,
+    formatPrice,
     parseCSV,
     parseSizes,
     sortSizes,

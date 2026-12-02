@@ -665,6 +665,15 @@ button {
   overflow: hidden;
 }
 
+.card-price {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--surface-dark);
+}
+
 .card-variants-row {
   display: flex;
   align-items: center;
@@ -1000,6 +1009,15 @@ button {
   font-weight: 700;
   line-height: 1.2;
   color: var(--text-primary);
+}
+
+.modal-price {
+  margin: 8px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--surface-dark);
 }
 
 .modal-section {
