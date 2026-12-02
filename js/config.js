@@ -6,36 +6,32 @@
  * con tu propia hoja de Google Sheets, tu WhatsApp y tu Instagram.
  */
 
-window.ALKLA_CONFIG = (() => {
-  const PLACEHOLDER_SHEET_URL = 'PEGAR_AQUI_TU_LINK_CSV_DE_GOOGLE_SHEETS';
+window.ALKLA_CONFIG = (() => ({
+  // ------------------------------------------------------------------------
+  // 1) ENLACE CSV DE GOOGLE SHEETS
+  //    En Google Sheets: Archivo -> Compartir -> Publicar en la web
+  //    Elegí la pestaña de productos, formato "Valores separados por comas (.csv)"
+  //    y pegá el enlace aquí (termina en .../pub?output=csv).
+  //    Si lo dejás vacío, la web muestra los datos de prueba (MOCK_PRODUCTS).
+  // ------------------------------------------------------------------------
+  SHEET_CSV_URL: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT2x9ir2248BqyIEoJOu7x6iX9eSM08dbduTUXv3e4ewNVTkOgORJCTbFtp_01uh4-m7UbKaOD4-T6g/pub?output=csv',
 
-  return {
-    // ------------------------------------------------------------------------
-    // 1) ENLACE CSV DE GOOGLE SHEETS
-    //    En Google Sheets: Archivo -> Compartir -> Publicar en la web
-    //    Elegí la pestaña de productos, formato "Valores separados por comas (.csv)"
-    //    y pegá el enlace aquí (termina en .../pub?output=csv).
-    //    Mientras mantenga el valor por defecto, la web muestra los datos de prueba.
-    // ------------------------------------------------------------------------
-    SHEET_CSV_URL: PLACEHOLDER_SHEET_URL,
+  // ------------------------------------------------------------------------
+  // 2) NÚMERO DE WHATSAPP DE LA TIENDA
+  //    Formato internacional SIN signo "+", SIN espacios y SIN guiones.
+  //    Ejemplo Argentina: 5491112345678
+  // ------------------------------------------------------------------------
+  WHATSAPP_NUMBER: '5491100000000',
 
-    // ------------------------------------------------------------------------
-    // 2) NÚMERO DE WHATSAPP DE LA TIENDA
-    //    Formato internacional SIN signo "+", SIN espacios y SIN guiones.
-    //    Ejemplo Argentina: 5491112345678
-    // ------------------------------------------------------------------------
-    WHATSAPP_NUMBER: '5491100000000',
+  // ------------------------------------------------------------------------
+  // 3) ENLACE DE INSTAGRAM DE LA TIENDA
+  //    Pegá aquí la URL completa de tu perfil de Instagram.
+  // ------------------------------------------------------------------------
+  INSTAGRAM_URL: 'https://www.instagram.com/alkla.urbano/',
 
-    // ------------------------------------------------------------------------
-    // 3) ENLACE DE INSTAGRAM DE LA TIENDA
-    //    Pegá aquí la URL completa de tu perfil de Instagram.
-    // ------------------------------------------------------------------------
-    INSTAGRAM_URL: 'https://www.instagram.com/alkla.urbano/',
-
-    // Datos internos y de marca
-    PLACEHOLDER_SHEET_URL,
-    STORE_NAME: 'ALKLA',
-    STORE_SUBTITLE: 'Urbano',
+  // Datos internos y de marca
+  STORE_NAME: 'ALKLA',
+  STORE_SUBTITLE: 'Urbano',
 
     // ------------------------------------------------------------------------
     // DATOS DE PRUEBA (MOCK DATA)
@@ -143,5 +139,4 @@ window.ALKLA_CONFIG = (() => {
         activo: 'SI',
       },
     ],
-  };
-})();
+}))();

@@ -314,6 +314,8 @@ window.AlklaSheets = (() => {
     });
   };
 
+  const DEFAULT_PLACEHOLDER_URL = 'PEGAR_AQUI_TU_LINK_CSV_DE_GOOGLE_SHEETS';
+
   /**
    * Indica si la aplicación debe usar el dataset de prueba (mock data).
    * @param {Object} config
@@ -323,7 +325,7 @@ window.AlklaSheets = (() => {
     const url = String(config?.SHEET_CSV_URL || '').trim();
     return (
       !url ||
-      url === config.PLACEHOLDER_SHEET_URL ||
+      url === DEFAULT_PLACEHOLDER_URL ||
       !/^https?:\/\//i.test(url)
     );
   };
