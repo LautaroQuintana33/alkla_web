@@ -59,7 +59,7 @@ window.AlklaSheets = (() => {
     }
 
     // Patrones con query param ?id={ID} (open, uc, thumbnail)
-    const queryMatch = url.match(/drive\.google\.com\/(?:open|uc|thumbnail)\?[^#]*[?&]?id=([a-zA-Z0-9_-]+)/i);
+    const queryMatch = url.match(/drive\.google\.com\/(?:open|uc|thumbnail)\?(?:[^#]*&)?id=([a-zA-Z0-9_-]+)/i);
     if (queryMatch && queryMatch[1]) {
       return `https://lh3.googleusercontent.com/d/${queryMatch[1]}`;
     }
