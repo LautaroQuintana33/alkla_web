@@ -345,7 +345,23 @@ window.AlklaSheets = (() => {
     }
 
     const csvUrl = config.SHEET_CSV_URL.trim();
-    const response = await fetch(csvUrl, { cache: 'no-store' });
+    const separator = csvUrl.includes('?') ? '&' : '?';
+    const fetchUrl = `${csvUrl}${separator}_t=${Date.now()}`;
+
+    let response;
+    try {
+      // Petición GET simple sin headers extra para evitar preflight OPTIONS (CORS)
+      response = await fetch(fetchUrl);
+    } catch (networkError) {
+      if (window.location.protocol === 'file:') {
+        throw new Error(
+          'Google Sheets bloquea la lectura al abrir index.html directamente desde el disco (file://). Hacé doble clic en "abrir-local.bat" (o abrí la web en Live Server / Netlify / GitHub Pages) para ver tu planilla en vivo.'
+        );
+      }
+      throw new Error(
+        'No se pudo conectar con Google Sheets. Verificá tu conexión a internet y que la hoja esté publicada en la web como CSV.'
+      );
+    }
 
     if (!response.ok) {
       throw new Error(`Error HTTP ${response.status} al leer la planilla de Google Sheets.`);

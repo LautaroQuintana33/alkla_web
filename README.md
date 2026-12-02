@@ -73,6 +73,14 @@ Hola ALKLA! Te consulto por disponibilidad de esta zapatilla:
 
 ---
 
+## Cómo probarlo en tu PC (Windows)
+
+Google Sheets bloquea por seguridad (CORS) la lectura del CSV si abrís `index.html` directamente como archivo local (`file://`). Para probar tu planilla en vivo en tu PC:
+
+- Hacé doble clic en **`abrir-local.bat`** (abre la web automáticamente en `http://localhost:8080/` sin instalar nada).
+
+---
+
 ## Despliegue gratuito
 
 Al ser 100% estática (sin build ni backend), podés subirla en segundos:
