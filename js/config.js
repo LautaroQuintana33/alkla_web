@@ -2,8 +2,8 @@
  * ============================================================================
  * ALKLA | URBANO — Configuración Principal
  * ============================================================================
- * Editá únicamente las dos constantes marcadas abajo para conectar tu catálogo
- * con tu propia hoja de Google Sheets y tu número de WhatsApp.
+ * Editá únicamente las constantes marcadas abajo para conectar tu catálogo
+ * con tu propia hoja de Google Sheets, tu WhatsApp y tu Instagram.
  */
 
 window.ALKLA_CONFIG = (() => {
@@ -25,6 +25,12 @@ window.ALKLA_CONFIG = (() => {
     //    Ejemplo Argentina: 5491112345678
     // ------------------------------------------------------------------------
     WHATSAPP_NUMBER: '5491100000000',
+
+    // ------------------------------------------------------------------------
+    // 3) ENLACE DE INSTAGRAM DE LA TIENDA
+    //    Pegá aquí la URL completa de tu perfil de Instagram.
+    // ------------------------------------------------------------------------
+    INSTAGRAM_URL: 'https://www.instagram.com/alkla.urbano/',
 
     // Datos internos y de marca
     PLACEHOLDER_SHEET_URL,

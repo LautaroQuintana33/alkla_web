@@ -108,6 +108,7 @@ window.AlklaApp = (() => {
     errorMessage: document.getElementById('error-message'),
     retryBtn: document.getElementById('retry-btn'),
     footerWhatsapp: document.getElementById('footer-whatsapp'),
+    footerInstagram: document.getElementById('footer-instagram'),
     footerYear: document.getElementById('footer-year'),
     // Modal
     modalBackdrop: document.getElementById('product-modal'),
@@ -686,6 +687,10 @@ window.AlklaApp = (() => {
         'Hola ALKLA! Quiero consultar por el catálogo de zapatillas urbanas.'
       );
       dom.footerWhatsapp.href = `https://wa.me/${phone}?text=${generalMsg}`;
+    }
+    if (dom.footerInstagram) {
+      const igUrl = String(config?.INSTAGRAM_URL || '').trim();
+      dom.footerInstagram.href = igUrl || 'https://www.instagram.com/';
     }
   };
 

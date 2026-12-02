@@ -388,48 +388,164 @@ button {
 }
 
 /* ==========================================================================
-   Hero compacto editorial
+   Banner Principal Editorial (arriba del catálogo)
    ========================================================================== */
-.hero-strip {
-  background-color: var(--bg-subtle);
-  border-bottom: 1px solid var(--border-light);
-  padding-block: 22px 20px;
+.hero-banner {
+  position: relative;
+  width: 100%;
+  min-height: 260px;
+  background-color: var(--surface-dark);
+  border-bottom: 2px solid var(--gold);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
 }
 
-.hero-inner {
+.hero-banner-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 68% center;
+  opacity: 0.9;
+}
+
+.hero-banner-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(15, 15, 15, 0.72) 0%,
+    rgba(15, 15, 15, 0.86) 100%
+  );
+}
+
+.hero-banner-inner {
+  position: relative;
+  z-index: 2;
+  padding-block: 34px 32px;
+}
+
+.hero-banner-content {
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.hero-banner-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--gold-border);
+  background-color: rgba(15, 15, 15, 0.65);
+  backdrop-filter: blur(6px);
+  font-family: var(--font-display);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold-light);
+}
+
+.hero-banner-title {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.65rem, 5.2vw, 2.75rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--text-on-dark);
+}
+
+.hero-banner-subtitle {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.8);
+  max-width: 470px;
+}
+
+.hero-banner-actions {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 20px;
+}
+
+.hero-banner-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 24px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--gold);
+  background-color: var(--gold);
+  color: var(--surface-dark);
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transition: transform 0.2s var(--ease), background-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.hero-banner-cta:hover {
+  background-color: var(--gold-light);
+  transform: translateY(-1px);
+}
+
+.hero-banner-perks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 9px;
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.perk-dot {
+  color: var(--gold);
+}
+
+/* Encabezado limpio del catálogo */
+.catalog-heading {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+  margin-bottom: 20px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-light);
 }
 
-.hero-eyebrow {
+.catalog-eyebrow {
   display: inline-block;
   font-family: var(--font-display);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--gold);
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
-.hero-title {
+.catalog-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.45rem, 4.5vw, 2.05rem);
+  font-size: clamp(1.25rem, 3.6vw, 1.65rem);
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--text-primary);
-  line-height: 1.15;
-}
-
-.hero-description {
-  margin: 6px 0 0;
-  font-size: 0.9rem;
-  color: var(--text-secondary);
-  max-width: 540px;
+  line-height: 1.2;
 }
 
 .demo-badge {
@@ -439,7 +555,7 @@ button {
   padding: 6px 12px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--gold-border);
-  background-color: var(--bg-page);
+  background-color: var(--bg-subtle);
   font-size: 0.76rem;
   font-weight: 500;
   color: var(--text-secondary);
@@ -458,7 +574,8 @@ button {
 .catalog-main {
   flex: 1;
   background-color: var(--bg-page);
-  padding-block: 24px 56px;
+  padding-block: 26px 56px;
+  scroll-margin-top: 132px;
 }
 
 .catalog-grid {
@@ -1128,10 +1245,17 @@ button {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  gap: 12px;
+}
+
+.footer-social-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
 }
 
-.footer-wa-link {
+.footer-social-link {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -1146,12 +1270,20 @@ button {
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease);
+  transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease), transform 0.2s var(--ease);
 }
 
-.footer-wa-link:hover {
+.footer-social-link:hover {
   background-color: rgba(197, 160, 89, 0.22);
   border-color: var(--gold);
+  transform: translateY(-1px);
+}
+
+.ig-icon {
+  width: 18px;
+  height: 18px;
+  color: var(--gold);
+  flex-shrink: 0;
 }
 
 .footer-copy {
@@ -1229,7 +1361,24 @@ button {
     height: 38px;
   }
 
-  .hero-inner {
+  .hero-banner {
+    min-height: 330px;
+  }
+
+  .hero-banner-scrim {
+    background: linear-gradient(
+      95deg,
+      rgba(15, 15, 15, 0.94) 0%,
+      rgba(15, 15, 15, 0.76) 46%,
+      rgba(15, 15, 15, 0.22) 100%
+    );
+  }
+
+  .hero-banner-inner {
+    padding-block: 48px;
+  }
+
+  .catalog-heading {
     flex-direction: row;
     align-items: flex-end;
   }

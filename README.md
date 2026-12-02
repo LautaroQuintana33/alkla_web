@@ -16,7 +16,8 @@ alkla/
 │   ├── sheets.js      # Lector CSV, conversión automática de links de Google Drive y agrupación
 │   └── app.js         # Buscador instantáneo, filtros, modal, validación de talle y WhatsApp
 ├── assets/
-│   └── logo.png       # Escudo oficial circular de ALKLA (header y favicon)
+│   ├── logo.png       # Escudo oficial circular de ALKLA (header, footer y favicon)
+│   └── banner.jpg     # Banner principal editorial arriba del catálogo
 └── README.md          # Esta guía
 ```
 
@@ -29,6 +30,7 @@ La web funciona de inmediato con **datos de prueba (mock data)**. Cuando quieras
 ```js
 SHEET_CSV_URL: 'https://docs.google.com/spreadsheets/d/e/TU_ID/pub?output=csv',
 WHATSAPP_NUMBER: '5491112345678',
+INSTAGRAM_URL: 'https://www.instagram.com/tu_usuario/',
 ```
 
 ### 1. Cómo obtener tu `SHEET_CSV_URL` en Google Sheets
