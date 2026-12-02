@@ -134,6 +134,17 @@ window.AlklaApp = (() => {
     String(config?.WHATSAPP_NUMBER || '').replace(/\D/g, '');
 
   /**
+   * Formatea un talle agregando la aclaración EUR si aún no la incluye.
+   * @param {string} size
+   * @returns {string}
+   */
+  const formatSizeEur = (size) => {
+    const clean = String(size || '').trim();
+    if (!clean) return '';
+    return /\beur\b/i.test(clean) ? clean : `${clean} EUR`;
+  };
+
+  /**
    * Construye el enlace de WhatsApp con el mensaje exacto requerido.
    * @param {string} model
    * @param {string} color
@@ -146,7 +157,7 @@ window.AlklaApp = (() => {
       'Hola ALKLA! Te consulto por disponibilidad de esta zapatilla:',
       `- Modelo: ${model}`,
       `- Color: ${color}`,
-      `- Talle: ${size}`,
+      `- Talle: ${formatSizeEur(size)}`,
     ].join('\n');
 
     const encodedText = encodeURIComponent(message);
@@ -219,10 +230,10 @@ window.AlklaApp = (() => {
    * @returns {string}
    */
   const formatSizesPreview = (sizes) => {
-    if (!sizes || sizes.length === 0) return 'Consultar talles';
-    if (sizes.length === 1) return `Talle ${sizes[0]}`;
-    if (sizes.length <= 4) return `Talles ${sizes.join(', ')}`;
-    return `Talles ${sizes[0]} al ${sizes[sizes.length - 1]}`;
+    if (!sizes || sizes.length === 0) return 'Consultar talles (EUR)';
+    if (sizes.length === 1) return `Talle ${formatSizeEur(sizes[0])}`;
+    if (sizes.length <= 4) return `Talles EUR: ${sizes.join(', ')}`;
+    return `Talles EUR ${sizes[0]} al ${sizes[sizes.length - 1]}`;
   };
 
   /**
@@ -278,11 +289,11 @@ window.AlklaApp = (() => {
     );
 
     // Poblar selector de Talles
-    dom.filterSize.innerHTML = '<option value="">Todos los talles</option>';
+    dom.filterSize.innerHTML = '<option value="">Todos los talles (EUR)</option>';
     sortedSizes.forEach((size) => {
       const option = document.createElement('option');
       option.value = size;
-      option.textContent = `Talle ${size}`;
+      option.textContent = `Talle ${formatSizeEur(size)}`;
       dom.filterSize.appendChild(option);
     });
 
@@ -594,8 +605,8 @@ window.AlklaApp = (() => {
 
     dom.modalConsultBtn.disabled = false;
     dom.modalSelectedSize.textContent = state.modal.selectedSize
-      ? `Talle ${state.modal.selectedSize}`
-      : 'Seleccioná un talle';
+      ? `Talle ${formatSizeEur(state.modal.selectedSize)}`
+      : 'Seleccioná un talle EUR';
 
     variant.sizes.forEach((size) => {
       const isSelected = state.modal.selectedSize === size;
@@ -605,7 +616,7 @@ window.AlklaApp = (() => {
       pill.textContent = size;
       pill.setAttribute('role', 'radio');
       pill.setAttribute('aria-checked', String(isSelected));
-      pill.setAttribute('aria-label', `Talle ${size}`);
+      pill.setAttribute('aria-label', `Talle ${formatSizeEur(size)}`);
 
       pill.addEventListener('click', () => {
         state.modal.selectedSize = size;
