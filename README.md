@@ -16,9 +16,10 @@ alkla/
 │   ├── sheets.js      # Lector CSV, conversión automática de links de Google Drive y agrupación
 │   └── app.js         # Buscador instantáneo, filtros, modal, validación de talle y WhatsApp
 ├── assets/
-│   ├── logo.png       # Escudo oficial circular de ALKLA (header, footer y favicon)
-│   └── banner.jpg     # Banner principal editorial arriba del catálogo
-└── README.md          # Esta guía
+│   ├── logo.png           # Escudo oficial circular de ALKLA (header, footer y favicon)
+│   ├── banner.jpg         # Banner principal editorial (Nike Shox TL negra)
+│   └── banner-oferta.jpg  # Banner de Oferta Apertura 2x $210.000 (Shox TL + Shox R4)
+└── README.md              # Esta guía
 ```
 
 ---
