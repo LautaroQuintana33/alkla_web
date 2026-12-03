@@ -655,13 +655,11 @@ window.AlklaApp = (() => {
     }
 
     if (hasActiveFilters) {
-      dom.resultsCounter.textContent = `Mostrando ${visible} de ${total} ${
-        total === 1 ? 'modelo' : 'modelos'
-      }`;
+      dom.resultsCounter.textContent = `Mostrando ${visible} de ${total} ${total === 1 ? 'modelo' : 'modelos'
+        }`;
     } else {
-      dom.resultsCounter.textContent = `${total} ${
-        total === 1 ? 'modelo disponible' : 'modelos disponibles'
-      }`;
+      dom.resultsCounter.textContent = `${total} ${total === 1 ? 'modelo disponible' : 'modelos disponibles'
+        }`;
     }
   };
 
@@ -1087,9 +1085,8 @@ window.AlklaApp = (() => {
     const totalPairs = getCartTotalPairs();
 
     if (dom.cartCountSubtitle) {
-      dom.cartCountSubtitle.textContent = `${totalPairs} ${
-        totalPairs === 1 ? 'par seleccionado' : 'pares seleccionados'
-      }`;
+      dom.cartCountSubtitle.textContent = `${totalPairs} ${totalPairs === 1 ? 'par seleccionado' : 'pares seleccionados'
+        }`;
     }
 
     dom.cartItems.innerHTML = '';
@@ -1210,8 +1207,8 @@ window.AlklaApp = (() => {
     if (dom.cartPromoNote) {
       dom.cartPromoNote.textContent =
         totalPairs === 1
-          ? 'Tip: sumá 1 par más para aprovechar la Oferta Apertura 2x $210.000 hasta el 15/01.'
-          : '¡Genial! Tu selección aplica a la Oferta Apertura 2x $210.000 hasta el 15/01.';
+          ? 'Tip: sumá 1 par más para aprovechar la Oferta Apertura 2x $215.000 hasta el 15/01.'
+          : '¡Genial! Tu selección aplica a la Oferta Apertura 2x $215.000 hasta el 15/01.';
     }
 
     if (dom.cartSubtotalRow && dom.cartSubtotal) {
