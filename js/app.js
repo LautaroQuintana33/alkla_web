@@ -176,6 +176,7 @@ window.AlklaApp = (() => {
     // Tabla de talles
     sizeGuideOpenBtn: document.getElementById('size-guide-open-btn'),
     modalSizeGuideBtn: document.getElementById('modal-size-guide-btn'),
+    policySizeGuideBtn: document.getElementById('policy-size-guide-btn'),
     sizeGuideModal: document.getElementById('size-guide-modal'),
     sizeGuideClose: document.getElementById('size-guide-close'),
   };
@@ -1573,6 +1574,9 @@ window.AlklaApp = (() => {
     }
     if (dom.modalSizeGuideBtn) {
       dom.modalSizeGuideBtn.addEventListener('click', openSizeGuideModal);
+    }
+    if (dom.policySizeGuideBtn) {
+      dom.policySizeGuideBtn.addEventListener('click', openSizeGuideModal);
     }
     if (dom.sizeGuideClose) {
       dom.sizeGuideClose.addEventListener('click', closeSizeGuideModal);
