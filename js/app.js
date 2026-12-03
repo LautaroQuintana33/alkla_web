@@ -62,10 +62,16 @@ window.AlklaApp = (() => {
     marfil: '#F4EFE4',
     goma: '#9E6E3E',
     suela: '#9E6E3E',
+    caramelo: '#B87333',
     marron: '#6A472F',
     camel: '#B78854',
+    cobre: '#B86B43',
+    terracota: '#C45B3E',
     rosa: '#D98FA4',
     pink: '#D98FA4',
+    fucsia: '#D81B60',
+    turquesa: '#18A8A8',
+    mostaza: '#C89B2B',
     naranja: '#DC6B27',
     orange: '#DC6B27',
     amarillo: '#E4B83E',
@@ -164,21 +170,173 @@ window.AlklaApp = (() => {
     return `https://wa.me/${phone}?text=${encodedText}`;
   };
 
+  // Cola con concurrencia controlada para evitar HTTP 429 de Google Drive
+  // al cargar muchas tarjetas de zapatillas simultáneamente.
+  const MAX_CONCURRENT_IMAGES = 4;
+  let activeImageLoads = 0;
+  const imageLoadQueue = [];
+  let imageLoadGeneration = 0;
+
+  const pumpImageQueue = () => {
+    while (activeImageLoads < MAX_CONCURRENT_IMAGES && imageLoadQueue.length > 0) {
+      const task = imageLoadQueue.shift();
+      if (!task || task.generation !== imageLoadGeneration || !task.imgEl.isConnected) {
+        continue;
+      }
+      activeImageLoads += 1;
+      task.start(() => {
+        activeImageLoads = Math.max(0, activeImageLoads - 1);
+        pumpImageQueue();
+      });
+    }
+  };
+
+  let lazyCardObserver = null;
+  const getLazyCardObserver = () => {
+    if (lazyCardObserver || typeof IntersectionObserver === 'undefined') {
+      return lazyCardObserver;
+    }
+    lazyCardObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const imgEl = entry.target;
+          lazyCardObserver.unobserve(imgEl);
+          if (typeof imgEl._enqueueLoad === 'function') {
+            imgEl._enqueueLoad();
+          }
+        });
+      },
+      { rootMargin: '320px 0px' }
+    );
+    return lazyCardObserver;
+  };
+
+  const resetCardImageQueue = () => {
+    imageLoadGeneration += 1;
+    imageLoadQueue.length = 0;
+    if (lazyCardObserver) {
+      lazyCardObserver.disconnect();
+    }
+  };
+
   /**
-   * Aplica imagen y fallback seguro (onerror) a cualquier etiqueta <img>.
+   * Aplica imagen de Google Drive con referrerPolicy="no-referrer", reintentos
+   * con backoff ante límites temporales (HTTP 429), endpoints alternativos y
+   * fallback SVG elegante como último recurso.
    * @param {HTMLImageElement} imgEl
-   * @param {string} src
+   * @param {string|Array<string>} srcOrList
    * @param {string} alt
+   * @param {{ priority?: boolean }} [options]
    */
-  const applyImageWithFallback = (imgEl, src, alt) => {
-    imgEl.alt = alt;
+  const applyImageWithFallback = (imgEl, srcOrList, alt, options = {}) => {
+    const { priority = false } = options;
+    const candidates = (Array.isArray(srcOrList) ? srcOrList : [srcOrList])
+      .map((u) => String(u || '').trim())
+      .filter(Boolean);
+
+    // Invalidar cargas o timers previos sobre el mismo <img> (ej. cambio rápido de color en modal)
+    const token = String((Number(imgEl.dataset.loadToken) || 0) + 1);
+    imgEl.dataset.loadToken = token;
     imgEl.dataset.fallbackApplied = '';
-    imgEl.onerror = () => {
-      if (imgEl.dataset.fallbackApplied === '1') return;
+    imgEl.alt = alt;
+    imgEl.referrerPolicy = 'no-referrer';
+    if (imgEl._retryTimer) {
+      window.clearTimeout(imgEl._retryTimer);
+      imgEl._retryTimer = null;
+    }
+
+    if (candidates.length === 0) {
       imgEl.dataset.fallbackApplied = '1';
       imgEl.src = FALLBACK_IMAGE_URI;
+      return;
+    }
+
+    // Secuencia de intentos:
+    // 1) URL principal (lh3 =w900?v=...)
+    // 2) Reintento breve por si hubo 429 transitorio
+    // 3) Endpoint alternativo (drive.google.com/thumbnail?sz=w900)
+    // 4) Endpoint alternativo final (lh3 completo)
+    const attempts = [
+      { url: candidates[0], delay: 0 },
+      { url: candidates[0], delay: 750, cacheBust: true },
+      ...candidates.slice(1).map((url, idx) => ({ url, delay: 900 + idx * 600 })),
+    ];
+
+    const startLoad = (onSettled) => {
+      let settled = false;
+      const finish = () => {
+        if (!settled) {
+          settled = true;
+          if (typeof onSettled === 'function') onSettled();
+        }
+      };
+
+      const tryAttempt = (attemptIndex) => {
+        if (imgEl.dataset.loadToken !== token) {
+          finish();
+          return;
+        }
+        if (attemptIndex >= attempts.length) {
+          imgEl.dataset.fallbackApplied = '1';
+          imgEl.onload = null;
+          imgEl.onerror = null;
+          imgEl.src = FALLBACK_IMAGE_URI;
+          finish();
+          return;
+        }
+
+        const { url, delay, cacheBust } = attempts[attemptIndex];
+        const run = () => {
+          if (imgEl.dataset.loadToken !== token) {
+            finish();
+            return;
+          }
+          const finalUrl = cacheBust
+            ? `${url}${url.includes('?') ? '&' : '?'}r=${Date.now()}`
+            : url;
+
+          imgEl.onload = () => {
+            if (imgEl.dataset.loadToken !== token) return;
+            imgEl.onload = null;
+            imgEl.onerror = null;
+            finish();
+          };
+          imgEl.onerror = () => {
+            if (imgEl.dataset.loadToken !== token) return;
+            tryAttempt(attemptIndex + 1);
+          };
+          imgEl.src = finalUrl;
+        };
+
+        if (delay > 0) {
+          imgEl._retryTimer = window.setTimeout(run, delay);
+        } else {
+          run();
+        }
+      };
+
+      tryAttempt(0);
     };
-    imgEl.src = src || FALLBACK_IMAGE_URI;
+
+    if (priority) {
+      startLoad();
+      return;
+    }
+
+    const gen = imageLoadGeneration;
+    imgEl._enqueueLoad = () => {
+      imgEl._enqueueLoad = null;
+      imageLoadQueue.push({ imgEl, generation: gen, start: startLoad });
+      pumpImageQueue();
+    };
+
+    const observer = getLazyCardObserver();
+    if (observer) {
+      observer.observe(imgEl);
+    } else {
+      imgEl._enqueueLoad();
+    }
   };
 
   /**
@@ -319,8 +477,8 @@ window.AlklaApp = (() => {
 
     if (targetColorKey || targetSize) {
       const exactIdx = product.variants.findIndex((variant) => {
-        const colorMatch =
-          !targetColorKey || sheets.normalizeKey(variant.color) === targetColorKey;
+        const variantColorKey = sheets.normalizeKey(variant.baseColor || variant.color);
+        const colorMatch = !targetColorKey || variantColorKey === targetColorKey;
         const sizeMatch = !targetSize || variant.sizes.includes(targetSize);
         return colorMatch && sizeMatch;
       });
@@ -352,8 +510,8 @@ window.AlklaApp = (() => {
       if (sizeFilter || colorFilterKey) {
         const hasMatchingVariant = product.variants.some((variant) => {
           const matchesSize = !sizeFilter || variant.sizes.includes(sizeFilter);
-          const matchesColor =
-            !colorFilterKey || sheets.normalizeKey(variant.color) === colorFilterKey;
+          const variantColorKey = sheets.normalizeKey(variant.baseColor || variant.color);
+          const matchesColor = !colorFilterKey || variantColorKey === colorFilterKey;
           return matchesSize && matchesColor;
         });
         if (!hasMatchingVariant) return false;
@@ -398,6 +556,7 @@ window.AlklaApp = (() => {
    * Renderiza la grilla de tarjetas de zapatillas.
    */
   const renderCatalogGrid = () => {
+    resetCardImageQueue();
     dom.catalogGrid.setAttribute('aria-busy', 'false');
     dom.catalogGrid.innerHTML = '';
 
@@ -411,6 +570,7 @@ window.AlklaApp = (() => {
     dom.catalogGrid.hidden = false;
 
     const fragment = document.createDocumentFragment();
+    const pendingImages = [];
 
     state.filteredProducts.forEach((product) => {
       const preferredIdx = getPreferredVariantIndex(product);
@@ -428,15 +588,18 @@ window.AlklaApp = (() => {
 
       const img = document.createElement('img');
       img.className = 'card-image';
-      img.loading = 'lazy';
       img.decoding = 'async';
-      applyImageWithFallback(img, coverVariant.image, `${product.model} — ${coverVariant.color}`);
+      pendingImages.push({
+        img,
+        sources: coverVariant.imageFallbacks || coverVariant.image,
+        alt: `${product.model} — ${coverVariant.color}`,
+      });
       media.appendChild(img);
 
       if (product.variants.length > 1) {
         const badge = document.createElement('span');
         badge.className = 'card-badge';
-        badge.textContent = `${product.variants.length} colores`;
+        badge.textContent = `${product.variants.length} opciones`;
         media.appendChild(badge);
       }
 
@@ -464,7 +627,7 @@ window.AlklaApp = (() => {
       const variantsRow = document.createElement('div');
       variantsRow.className = 'card-variants-row';
       product.variants.slice(0, 5).forEach((variant) => {
-        variantsRow.appendChild(createSwatchDot(variant.color));
+        variantsRow.appendChild(createSwatchDot(variant.baseColor || variant.color));
       });
 
       const colorSummary = document.createElement('span');
@@ -504,6 +667,10 @@ window.AlklaApp = (() => {
     });
 
     dom.catalogGrid.appendChild(fragment);
+
+    pendingImages.forEach(({ img, sources, alt }) => {
+      applyImageWithFallback(img, sources, alt);
+    });
   };
 
   /**
@@ -535,12 +702,13 @@ window.AlklaApp = (() => {
 
     const variant = product.variants[variantIndex] || product.variants[0];
 
-    // Imagen con transición suave
+    // Imagen con transición suave y carga prioritaria
     dom.modalImage.classList.add('is-switching');
     applyImageWithFallback(
       dom.modalImage,
-      variant.image,
-      `${product.model} — ${variant.color}`
+      variant.imageFallbacks || variant.image,
+      `${product.model} — ${variant.color}`,
+      { priority: true }
     );
     window.setTimeout(() => {
       dom.modalImage.classList.remove('is-switching');
@@ -568,7 +736,7 @@ window.AlklaApp = (() => {
       btn.setAttribute('role', 'radio');
       btn.setAttribute('aria-checked', String(idx === variantIndex));
 
-      btn.appendChild(createSwatchDot(v.color));
+      btn.appendChild(createSwatchDot(v.baseColor || v.color));
       const label = document.createElement('span');
       label.textContent = v.color;
       btn.appendChild(label);
