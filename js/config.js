@@ -16,6 +16,11 @@ window.ALKLA_CONFIG = (() => ({
   // ------------------------------------------------------------------------
   SHEET_CSV_URL: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT2x9ir2248BqyIEoJOu7x6iX9eSM08dbduTUXv3e4ewNVTkOgORJCTbFtp_01uh4-m7UbKaOD4-T6g/pub?output=csv',
 
+  // Versión de caché para imágenes de Google Drive.
+  // Si editás o reemplazás fotos manteniendo el mismo enlace de Drive,
+  // incrementá este valor (ej. '2' -> '3') para forzar su recarga inmediata.
+  IMAGE_CACHE_VERSION: '3',
+
   // ------------------------------------------------------------------------
   // 2) NÚMERO DE WHATSAPP DE LA TIENDA
   //    Formato internacional SIN signo "+", SIN espacios y SIN guiones.

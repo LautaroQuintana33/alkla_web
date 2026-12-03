@@ -33,38 +33,73 @@ window.AlklaSheets = (() => {
       .replace(/^-+|-+$/g, '') || 'modelo';
 
   /**
+   * Extrae el ID de archivo de cualquier enlace conocido de Google Drive o lh3.
+   * @param {string} rawUrl
+   * @returns {string}
+   */
+  const extractDriveFileId = (rawUrl) => {
+    const url = String(rawUrl || '').trim();
+    if (!url) return '';
+
+    const lhMatch = url.match(/lh\d+\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/i);
+    if (lhMatch && lhMatch[1]) return lhMatch[1];
+
+    const fileMatch = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i);
+    if (fileMatch && fileMatch[1]) return fileMatch[1];
+
+    const queryMatch = url.match(/drive\.google\.com\/(?:open|uc|thumbnail)\?(?:[^#]*&)?id=([a-zA-Z0-9_-]+)/i);
+    if (queryMatch && queryMatch[1]) return queryMatch[1];
+
+    return '';
+  };
+
+  /**
    * Detecta links estándar de Google Drive y los convierte en URL directa
-   * apta para etiquetas <img>.
+   * optimizada (=w900) con soporte de cache-busting (?v=...) apta para <img>.
    * Soporta:
    *  - https://drive.google.com/file/d/{ID}/view?usp=sharing
    *  - https://drive.google.com/open?id={ID}
    *  - https://drive.google.com/uc?id={ID}&export=view
    *  - https://drive.google.com/thumbnail?id={ID}
    * @param {string} rawUrl
+   * @param {string} [cacheVersion='']
    * @returns {string}
    */
-  const normalizeDriveImageUrl = (rawUrl) => {
+  const normalizeDriveImageUrl = (rawUrl, cacheVersion = '') => {
     const url = String(rawUrl || '').trim();
     if (!url) return '';
 
-    // Ya es una URL directa de Google User Content
-    if (/^https?:\/\/lh\d+\.googleusercontent\.com\//i.test(url)) {
-      return url;
-    }
-
-    // Patrón /file/d/{ID}/...
-    const fileMatch = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i);
-    if (fileMatch && fileMatch[1]) {
-      return `https://lh3.googleusercontent.com/d/${fileMatch[1]}`;
-    }
-
-    // Patrones con query param ?id={ID} (open, uc, thumbnail)
-    const queryMatch = url.match(/drive\.google\.com\/(?:open|uc|thumbnail)\?(?:[^#]*&)?id=([a-zA-Z0-9_-]+)/i);
-    if (queryMatch && queryMatch[1]) {
-      return `https://lh3.googleusercontent.com/d/${queryMatch[1]}`;
+    const fileId = extractDriveFileId(url);
+    if (fileId) {
+      const versionParam = cacheVersion ? `?v=${encodeURIComponent(cacheVersion)}` : '';
+      return `https://lh3.googleusercontent.com/d/${fileId}=w900${versionParam}`;
     }
 
     return url;
+  };
+
+  /**
+   * Construye la cadena de URLs candidatas para una imagen (útil ante límites
+   * temporales HTTP 429 o bloqueos de un endpoint de Google Drive).
+   * @param {string} rawUrl
+   * @param {string} [cacheVersion='']
+   * @returns {Array<string>}
+   */
+  const buildImageCandidateUrls = (rawUrl, cacheVersion = '') => {
+    const url = String(rawUrl || '').trim();
+    if (!url) return [];
+
+    const fileId = extractDriveFileId(url);
+    if (!fileId) return [url];
+
+    const vQuery = cacheVersion ? `?v=${encodeURIComponent(cacheVersion)}` : '';
+    const vAmp = cacheVersion ? `&v=${encodeURIComponent(cacheVersion)}` : '';
+
+    return [
+      `https://lh3.googleusercontent.com/d/${fileId}=w900${vQuery}`,
+      `https://drive.google.com/thumbnail?id=${fileId}&sz=w900${vAmp}`,
+      `https://lh3.googleusercontent.com/d/${fileId}${vQuery}`,
+    ];
   };
 
   /**
@@ -243,12 +278,14 @@ window.AlklaSheets = (() => {
   };
 
   /**
-   * Agrupa filas con exactamente el mismo "modelo" pero distinto "color"
-   * en una sola tarjeta de producto con múltiples variantes.
+   * Agrupa filas con exactamente el mismo "modelo" en una sola tarjeta con
+   * múltiples variantes. Si dos filas tienen el mismo modelo y color pero
+   * distinta imagen, se conservan ambas variantes para no ocultar fotos.
    * @param {Array<Object>} rawRows
+   * @param {string} [imageVersion='']
    * @returns {Array<Object>}
    */
-  const groupRowsByModel = (rawRows) => {
+  const groupRowsByModel = (rawRows, imageVersion = '') => {
     const modelMap = new Map();
 
     rawRows.forEach((row) => {
@@ -258,10 +295,12 @@ window.AlklaSheets = (() => {
       const modelName = String(row.modelo ?? row.model ?? '').trim();
       if (!modelName) return;
 
-      const colorName = String(row.color ?? 'Único').trim() || 'Único';
+      const baseColorName = String(row.color ?? 'Único').trim() || 'Único';
       const priceLabel = formatPrice(row.precio ?? row.price ?? '');
       const sizes = parseSizes(row.talles ?? row.talle ?? row.sizes ?? '');
-      const imageUrl = normalizeDriveImageUrl(row.imagen ?? row.foto ?? row.image ?? '');
+      const rawImage = row.imagen ?? row.foto ?? row.image ?? '';
+      const imageCandidates = buildImageCandidateUrls(rawImage, imageVersion);
+      const imageUrl = imageCandidates[0] || '';
 
       const modelKey = modelName; // Coincidencia exacta por modelo (recortado)
 
@@ -274,24 +313,36 @@ window.AlklaSheets = (() => {
       }
 
       const product = modelMap.get(modelKey);
-      const existingVariant = product.variants.find(
-        (v) => normalizeKey(v.color) === normalizeKey(colorName)
+      const colorKey = normalizeKey(baseColorName);
+      const sameColorVariants = product.variants.filter(
+        (v) => normalizeKey(v.baseColor || v.color) === colorKey
+      );
+      const sameImageVariant = sameColorVariants.find(
+        (v) => !imageUrl || !v.image || v.image === imageUrl
       );
 
-      if (existingVariant) {
-        existingVariant.sizes = sortSizes([...new Set([...existingVariant.sizes, ...sizes])]);
-        if (!existingVariant.image && imageUrl) {
-          existingVariant.image = imageUrl;
+      if (sameImageVariant) {
+        sameImageVariant.sizes = sortSizes([...new Set([...sameImageVariant.sizes, ...sizes])]);
+        if (!sameImageVariant.image && imageUrl) {
+          sameImageVariant.image = imageUrl;
+          sameImageVariant.imageFallbacks = imageCandidates;
         }
-        if (!existingVariant.price && priceLabel) {
-          existingVariant.price = priceLabel;
+        if (!sameImageVariant.price && priceLabel) {
+          sameImageVariant.price = priceLabel;
         }
       } else {
+        const displayColor =
+          sameColorVariants.length > 0
+            ? `${baseColorName} (${sameColorVariants.length + 1})`
+            : baseColorName;
+
         product.variants.push({
-          color: colorName,
+          color: displayColor,
+          baseColor: baseColorName,
           price: priceLabel,
           sizes,
           image: imageUrl,
+          imageFallbacks: imageCandidates,
         });
       }
     });
@@ -299,17 +350,21 @@ window.AlklaSheets = (() => {
     // Enriquecer cada producto con totales de talles y colores para filtrado veloz
     return Array.from(modelMap.values()).map((product) => {
       const sizeSet = new Set();
-      const colorList = [];
+      const colorMap = new Map();
 
       product.variants.forEach((variant) => {
-        colorList.push(variant.color);
+        const filterColor = variant.baseColor || variant.color;
+        const filterColorKey = normalizeKey(filterColor);
+        if (!colorMap.has(filterColorKey)) {
+          colorMap.set(filterColorKey, filterColor);
+        }
         variant.sizes.forEach((s) => sizeSet.add(s));
       });
 
       return {
         ...product,
         allSizes: sortSizes(Array.from(sizeSet)),
-        allColors: colorList,
+        allColors: Array.from(colorMap.values()),
       };
     });
   };
@@ -337,10 +392,12 @@ window.AlklaSheets = (() => {
    * @returns {Promise<{ products: Array<Object>, isDemo: boolean }>}
    */
   const loadCatalog = async (config) => {
+    const imageVersion = String(config?.IMAGE_CACHE_VERSION ?? '').trim();
+
     if (isUsingMockData(config)) {
       // Breve pausa para lucir la transición limpia del skeleton loader
       await new Promise((resolve) => setTimeout(resolve, 220));
-      const products = groupRowsByModel(config.MOCK_PRODUCTS || []);
+      const products = groupRowsByModel(config.MOCK_PRODUCTS || [], imageVersion);
       return { products, isDemo: true };
     }
 
@@ -369,14 +426,16 @@ window.AlklaSheets = (() => {
 
     const csvText = await response.text();
     const parsedRows = parseCSV(csvText);
-    const products = groupRowsByModel(parsedRows);
+    const products = groupRowsByModel(parsedRows, imageVersion);
 
     return { products, isDemo: false };
   };
 
   return {
     normalizeKey,
+    extractDriveFileId,
     normalizeDriveImageUrl,
+    buildImageCandidateUrls,
     formatPrice,
     parseCSV,
     parseSizes,
