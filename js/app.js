@@ -94,6 +94,8 @@ window.AlklaApp = (() => {
     cart: [],
     cartOpen: false,
     cartLastFocusedElement: null,
+    sizeGuideOpen: false,
+    sizeGuideLastFocusedElement: null,
     toastTimer: null,
     slider: {
       currentIndex: 0,
@@ -171,6 +173,11 @@ window.AlklaApp = (() => {
     cartToast: document.getElementById('cart-toast'),
     cartToastText: document.getElementById('cart-toast-text'),
     cartToastAction: document.getElementById('cart-toast-action'),
+    // Tabla de talles
+    sizeGuideOpenBtn: document.getElementById('size-guide-open-btn'),
+    modalSizeGuideBtn: document.getElementById('modal-size-guide-btn'),
+    sizeGuideModal: document.getElementById('size-guide-modal'),
+    sizeGuideClose: document.getElementById('size-guide-close'),
   };
 
   /**
@@ -271,7 +278,7 @@ window.AlklaApp = (() => {
    * Sincroniza la clase body.modal-open según haya algún modal/drawer abierto.
    */
   const syncBodyScrollLock = () => {
-    const shouldLock = state.modal.isOpen || state.cartOpen;
+    const shouldLock = state.modal.isOpen || state.cartOpen || state.sizeGuideOpen;
     document.body.classList.toggle('modal-open', shouldLock);
   };
 
@@ -748,6 +755,28 @@ window.AlklaApp = (() => {
       sizesPreview.className = 'card-sizes-preview';
       sizesPreview.textContent = formatSizesPreview(product.allSizes);
 
+      // Botón rápido para ver tabla de talles sin abrir el detalle del producto
+      const sizeGuideBtn = document.createElement('button');
+      sizeGuideBtn.type = 'button';
+      sizeGuideBtn.className = 'card-size-guide-btn';
+      sizeGuideBtn.innerHTML = `
+        <svg class="ruler-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"></path>
+          <path d="m14.5 12.5 2-2"></path>
+          <path d="m11.5 9.5 2-2"></path>
+          <path d="m8.5 6.5 2-2"></path>
+          <path d="m17.5 15.5 2-2"></path>
+        </svg>
+        <span>Tabla de talles</span>
+      `;
+      sizeGuideBtn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        openSizeGuideModal();
+      });
+      sizeGuideBtn.addEventListener('keydown', (event) => {
+        event.stopPropagation();
+      });
+
       // Botón visual de acción
       const cta = document.createElement('span');
       cta.className = 'card-cta';
@@ -755,7 +784,7 @@ window.AlklaApp = (() => {
 
       body.append(title);
       if (priceEl) body.append(priceEl);
-      body.append(variantsRow, sizesPreview, cta);
+      body.append(variantsRow, sizesPreview, sizeGuideBtn, cta);
       card.append(media, body);
 
       // Eventos de apertura del modal
@@ -1286,6 +1315,33 @@ window.AlklaApp = (() => {
   };
 
   // ==========================================================================
+  // Modal / Tabla de Talles (Dama y Caballero)
+  // ==========================================================================
+
+  const openSizeGuideModal = () => {
+    if (!dom.sizeGuideModal || state.sizeGuideOpen) return;
+    state.sizeGuideLastFocusedElement = document.activeElement;
+    state.sizeGuideOpen = true;
+    dom.sizeGuideModal.hidden = false;
+    syncBodyScrollLock();
+    if (dom.sizeGuideClose) dom.sizeGuideClose.focus();
+  };
+
+  const closeSizeGuideModal = () => {
+    if (!dom.sizeGuideModal || !state.sizeGuideOpen) return;
+    state.sizeGuideOpen = false;
+    dom.sizeGuideModal.hidden = true;
+    syncBodyScrollLock();
+
+    if (
+      state.sizeGuideLastFocusedElement &&
+      typeof state.sizeGuideLastFocusedElement.focus === 'function'
+    ) {
+      state.sizeGuideLastFocusedElement.focus();
+    }
+  };
+
+  // ==========================================================================
   // Carrusel de Banners Editoriales
   // ==========================================================================
 
@@ -1320,7 +1376,12 @@ window.AlklaApp = (() => {
     if (prefersReduced || state.slider.totalSlides <= 1) return;
 
     state.slider.timerId = window.setInterval(() => {
-      if (!state.slider.isPaused && !state.modal.isOpen && !state.cartOpen) {
+      if (
+        !state.slider.isPaused &&
+        !state.modal.isOpen &&
+        !state.cartOpen &&
+        !state.sizeGuideOpen
+      ) {
         goToSlide(state.slider.currentIndex + 1);
       }
     }, 6500);
@@ -1506,9 +1567,29 @@ window.AlklaApp = (() => {
       dom.cartToastAction.addEventListener('click', openCartDrawer);
     }
 
+    // Eventos de tabla de talles
+    if (dom.sizeGuideOpenBtn) {
+      dom.sizeGuideOpenBtn.addEventListener('click', openSizeGuideModal);
+    }
+    if (dom.modalSizeGuideBtn) {
+      dom.modalSizeGuideBtn.addEventListener('click', openSizeGuideModal);
+    }
+    if (dom.sizeGuideClose) {
+      dom.sizeGuideClose.addEventListener('click', closeSizeGuideModal);
+    }
+    if (dom.sizeGuideModal) {
+      dom.sizeGuideModal.addEventListener('click', (event) => {
+        if (event.target === dom.sizeGuideModal) {
+          closeSizeGuideModal();
+        }
+      });
+    }
+
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
-      if (state.cartOpen) {
+      if (state.sizeGuideOpen) {
+        closeSizeGuideModal();
+      } else if (state.cartOpen) {
         closeCartDrawer();
       } else if (state.modal.isOpen) {
         closeProductModal();

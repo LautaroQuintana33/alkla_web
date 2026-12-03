@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=3" />
+  <link rel="stylesheet" href="css/styles.css?v=4" />
 </head>
 <body>
   <!-- Barra superior informativa -->
@@ -126,6 +126,23 @@
 
           <button type="button" id="clear-filters" class="btn-clear-filters" hidden>
             Limpiar filtros
+          </button>
+
+          <button
+            type="button"
+            id="size-guide-open-btn"
+            class="btn-size-guide"
+            aria-haspopup="dialog"
+            aria-controls="size-guide-modal"
+          >
+            <svg class="ruler-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"></path>
+              <path d="m14.5 12.5 2-2"></path>
+              <path d="m11.5 9.5 2-2"></path>
+              <path d="m8.5 6.5 2-2"></path>
+              <path d="m17.5 15.5 2-2"></path>
+            </svg>
+            <span>Tabla de talles</span>
           </button>
         </div>
 
@@ -400,7 +417,25 @@
           <!-- Selector de Talle -->
           <div class="modal-section size-section" id="modal-sizes-section">
             <div class="selector-head">
-              <span class="selector-label">Talle (EUR)</span>
+              <div class="selector-label-group">
+                <span class="selector-label">Talle (EUR)</span>
+                <button
+                  type="button"
+                  id="modal-size-guide-btn"
+                  class="modal-size-guide-link"
+                  aria-haspopup="dialog"
+                  aria-controls="size-guide-modal"
+                >
+                  <svg class="ruler-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"></path>
+                    <path d="m14.5 12.5 2-2"></path>
+                    <path d="m11.5 9.5 2-2"></path>
+                    <path d="m8.5 6.5 2-2"></path>
+                    <path d="m17.5 15.5 2-2"></path>
+                  </svg>
+                  <span>Tabla de talles</span>
+                </button>
+              </div>
               <span class="selector-value" id="modal-selected-size">Seleccioná un talle EUR</span>
             </div>
             <div class="size-grid" id="modal-sizes" role="radiogroup" aria-label="Seleccionar talle EUR"></div>
@@ -511,6 +546,92 @@
     </aside>
   </div>
 
+  <!-- Modal / Tabla de Talles -->
+  <div
+    class="size-guide-backdrop"
+    id="size-guide-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="size-guide-title"
+    hidden
+  >
+    <div class="size-guide-dialog" role="document">
+      <div class="size-guide-header">
+        <div>
+          <span class="size-guide-eyebrow">GUÍA DE EQUIVALENCIAS</span>
+          <h2 class="size-guide-title" id="size-guide-title">Tabla de Talles</h2>
+        </div>
+        <button
+          type="button"
+          class="size-guide-close"
+          id="size-guide-close"
+          aria-label="Cerrar tabla de talles"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="size-guide-body">
+        <p class="size-guide-note">
+          En el catálogo los talles están expresados en numeración <strong>EUR</strong>. Buscá tu equivalente en <strong>ARG</strong>, <strong>US</strong> o medida de plantilla en <strong>CM</strong>.
+        </p>
+
+        <section class="size-table-group" aria-labelledby="size-table-dama">
+          <h3 class="size-table-heading" id="size-table-dama">DAMA</h3>
+          <div class="size-table-wrap">
+            <table class="size-table">
+              <thead>
+                <tr>
+                  <th scope="col">ARG</th>
+                  <th scope="col" class="col-eur">EUR</th>
+                  <th scope="col">US</th>
+                  <th scope="col">CM</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>35</td><td class="col-eur">36</td><td>5.5</td><td>22.5 cm</td></tr>
+                <tr><td>36</td><td class="col-eur">37.5</td><td>6.5</td><td>23.5 cm</td></tr>
+                <tr><td>37</td><td class="col-eur">38</td><td>7</td><td>24 cm</td></tr>
+                <tr><td>38</td><td class="col-eur">39</td><td>8</td><td>25 cm</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="size-table-group" aria-labelledby="size-table-caballero">
+          <h3 class="size-table-heading" id="size-table-caballero">CABALLERO</h3>
+          <div class="size-table-wrap">
+            <table class="size-table">
+              <thead>
+                <tr>
+                  <th scope="col">ARG</th>
+                  <th scope="col" class="col-eur">EUR</th>
+                  <th scope="col">US</th>
+                  <th scope="col">CM</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>39</td><td class="col-eur">40</td><td>7</td><td>25 cm</td></tr>
+                <tr><td>40</td><td class="col-eur">41</td><td>8</td><td>26 cm</td></tr>
+                <tr><td>41</td><td class="col-eur">42</td><td>8.5</td><td>26.5 cm</td></tr>
+                <tr><td>42</td><td class="col-eur">43</td><td>9.5</td><td>27.5 cm</td></tr>
+                <tr><td>43</td><td class="col-eur">44</td><td>10</td><td>28 cm</td></tr>
+                <tr><td>44</td><td class="col-eur">45</td><td>11</td><td>29 cm</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <p class="size-guide-tip">
+          <strong>Tip:</strong> Medí la plantilla de una zapatilla que te quede cómoda en centímetros (CM) y elegí el talle <strong>EUR</strong> correspondiente.
+        </p>
+      </div>
+    </div>
+  </div>
+
   <!-- Notificación rápida al agregar al carrito -->
   <div class="cart-toast" id="cart-toast" role="status" aria-live="polite" hidden>
     <span class="cart-toast-text" id="cart-toast-text">Agregado al carrito</span>
@@ -518,8 +639,8 @@
   </div>
 
   <!-- Scripts modulares (ordenados para funcionar tanto en servidor web como en archivo local) -->
-  <script defer src="js/config.js?v=3"></script>
-  <script defer src="js/sheets.js?v=3"></script>
-  <script defer src="js/app.js?v=3"></script>
+  <script defer src="js/config.js?v=4"></script>
+  <script defer src="js/sheets.js?v=4"></script>
+  <script defer src="js/app.js?v=4"></script>
 </body>
 </html>
