@@ -16,13 +16,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/styles.css?v=3" />
 </head>
 <body>
   <!-- Barra superior informativa -->
   <div class="announcement-bar" role="region" aria-label="Información de la tienda">
     <p class="announcement-text">
-      <span>ALKLA URBANO</span>
+      <span>OFERTA APERTURA · 2x $210.000 HASTA EL 15 DE ENERO</span>
       <span class="announcement-sep" aria-hidden="true">•</span>
       <span>STOCK ACTUALIZADO</span>
       <span class="announcement-sep" aria-hidden="true">•</span>
@@ -48,6 +48,24 @@
           <span class="brand-subtitle">URBANO</span>
         </div>
       </a>
+
+      <!-- Botón de Carrito de Consultas -->
+      <button
+        type="button"
+        id="cart-open-btn"
+        class="header-cart-btn"
+        aria-label="Abrir carrito de consultas"
+        aria-haspopup="dialog"
+        aria-controls="cart-drawer"
+      >
+        <svg class="cart-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <path d="M16 10a4 4 0 0 1-8 0"></path>
+        </svg>
+        <span class="header-cart-label">Consultas</span>
+        <span class="cart-badge" id="cart-badge" hidden>0</span>
+      </button>
 
       <!-- Buscador instantáneo -->
       <div class="search-box" role="search">
@@ -116,34 +134,121 @@
     </div>
   </header>
 
-  <!-- Banner principal editorial arriba del catálogo -->
-  <section class="hero-banner" aria-label="Colección destacada ALKLA Urbano">
-    <img
-      src="assets/banner.jpg"
-      alt="Colección urbana de zapatillas ALKLA"
-      class="hero-banner-bg"
-      loading="eager"
-      decoding="async"
-    />
-    <div class="hero-banner-scrim" aria-hidden="true"></div>
-    <div class="container hero-banner-inner">
-      <div class="hero-banner-content">
-        <span class="hero-banner-eyebrow">NUEVA TEMPORADA · ALKLA URBANO</span>
-        <h1 class="hero-banner-title">Estilo Urbano Sin Límites</h1>
-        <p class="hero-banner-subtitle">
-          Zapatillas seleccionadas con stock actualizado. Elegí tu modelo, color y talle y consultá al instante por WhatsApp.
-        </p>
-        <div class="hero-banner-actions">
-          <a href="#catalogo" class="hero-banner-cta">Ver catálogo</a>
-          <div class="hero-banner-perks" aria-label="Beneficios">
-            <span>Stock real</span>
-            <span class="perk-dot" aria-hidden="true">•</span>
-            <span>Atención directa</span>
-            <span class="perk-dot" aria-hidden="true">•</span>
-            <span>Envíos a todo el país</span>
+  <!-- Carrusel de Banners Editoriales arriba del catálogo -->
+  <section
+    class="hero-slider"
+    id="hero-slider"
+    aria-roledescription="carousel"
+    aria-label="Banners destacados ALKLA Urbano"
+  >
+    <div class="hero-slider-track" id="hero-slider-track">
+      <!-- Slide 1: Nuevo banner — Oferta Apertura 2x $210.000 -->
+      <article class="hero-banner hero-banner--promo" aria-label="Oferta Apertura 2 pares por $210.000">
+        <img
+          src="assets/banner-oferta.jpg?v=3"
+          alt="Oferta apertura ALKLA: Nike Shox TL y Nike Shox R4"
+          class="hero-banner-bg hero-banner-bg--promo"
+          loading="eager"
+          decoding="async"
+        />
+        <div class="hero-banner-scrim" aria-hidden="true"></div>
+        <div class="container hero-banner-inner">
+          <div class="hero-banner-content">
+            <span class="hero-banner-eyebrow hero-banner-eyebrow--promo">
+              OFERTA APERTURA · HASTA EL 15 DE ENERO
+            </span>
+            <h1 class="hero-banner-title">
+              2 pares por <span class="hero-highlight">$210.000</span>
+            </h1>
+            <p class="hero-banner-subtitle">
+              Combiná tus modelos, colores y talles EUR favoritos. Agregalos al carrito de consultas y pedí todos juntos por WhatsApp.
+            </p>
+            <div class="hero-banner-actions">
+              <a href="#catalogo" class="hero-banner-cta">Aprovechar oferta</a>
+              <div class="hero-banner-perks" aria-label="Condiciones de la promo">
+                <span>Válido hasta el 15/01</span>
+                <span class="perk-dot" aria-hidden="true">•</span>
+                <span>Modelos combinables</span>
+                <span class="perk-dot" aria-hidden="true">•</span>
+                <span>Stock limitado</span>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
+      </article>
+
+      <!-- Slide 2: Banner actual actualizado con Nike Shox TL negra -->
+      <article class="hero-banner" aria-label="Colección destacada ALKLA Urbano — Nike Shox TL">
+        <img
+          src="assets/banner.jpg?v=3"
+          alt="Nike Shox TL negra — Colección urbana ALKLA"
+          class="hero-banner-bg"
+          loading="eager"
+          decoding="async"
+        />
+        <div class="hero-banner-scrim" aria-hidden="true"></div>
+        <div class="container hero-banner-inner">
+          <div class="hero-banner-content">
+            <span class="hero-banner-eyebrow">NUEVA TEMPORADA · ALKLA URBANO</span>
+            <h2 class="hero-banner-title">Estilo Urbano Sin Límites</h2>
+            <p class="hero-banner-subtitle">
+              Zapatillas seleccionadas con stock actualizado. Elegí tu modelo, color y talle EUR y consultá al instante por WhatsApp.
+            </p>
+            <div class="hero-banner-actions">
+              <a href="#catalogo" class="hero-banner-cta">Ver catálogo</a>
+              <div class="hero-banner-perks" aria-label="Beneficios">
+                <span>Stock real</span>
+                <span class="perk-dot" aria-hidden="true">•</span>
+                <span>Atención directa</span>
+                <span class="perk-dot" aria-hidden="true">•</span>
+                <span>Envíos a todo el país</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- Controles del carrusel -->
+    <button
+      type="button"
+      class="hero-nav hero-nav--prev"
+      id="hero-prev"
+      aria-label="Banner anterior"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="15 18 9 12 15 6"></polyline>
+      </svg>
+    </button>
+
+    <button
+      type="button"
+      class="hero-nav hero-nav--next"
+      id="hero-next"
+      aria-label="Banner siguiente"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="9 18 15 12 9 6"></polyline>
+      </svg>
+    </button>
+
+    <div class="hero-dots" id="hero-dots" role="tablist" aria-label="Seleccionar banner">
+      <button
+        type="button"
+        class="hero-dot is-active"
+        data-slide="0"
+        role="tab"
+        aria-selected="true"
+        aria-label="Ver banner Oferta Apertura 2x $210.000"
+      ></button>
+      <button
+        type="button"
+        class="hero-dot"
+        data-slide="1"
+        role="tab"
+        aria-selected="false"
+        aria-label="Ver banner Colección ALKLA Urbano"
+      ></button>
     </div>
   </section>
 
@@ -304,24 +409,117 @@
             </p>
           </div>
 
-          <!-- Acción principal: CONSULTAR -->
+          <!-- Acciones del producto: AGREGAR AL CARRITO + CONSULTAR -->
           <div class="modal-footer">
-            <button type="button" class="btn-consult" id="modal-consult-btn">
-              <svg class="wa-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.47 0 .1 5.37.1 11.96c0 2.11.55 4.17 1.6 5.99L0 24l6.23-1.63a11.9 11.9 0 0 0 5.83 1.49h.01c6.59 0 11.96-5.37 11.96-11.96 0-3.2-1.25-6.2-3.51-8.42ZM12.07 21.84h-.01a9.87 9.87 0 0 1-5.04-1.38l-.36-.21-3.7.97.99-3.61-.24-.37a9.84 9.84 0 0 1-1.52-5.28c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.9 9.88Zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35Z"/>
-              </svg>
-              <span>CONSULTAR</span>
-            </button>
-            <p class="modal-hint">Te abrimos WhatsApp con el modelo, color y talle ya cargados.</p>
+            <div class="modal-actions-stack">
+              <button type="button" class="btn-add-cart" id="modal-add-cart-btn">
+                <svg class="cart-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                  <line x1="3" y1="6" x2="21" y2="6"></line>
+                  <line x1="12" y1="11" x2="12" y2="17"></line>
+                  <line x1="9" y1="14" x2="15" y2="14"></line>
+                </svg>
+                <span>AGREGAR AL CARRITO</span>
+              </button>
+
+              <button type="button" class="btn-consult" id="modal-consult-btn">
+                <svg class="wa-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.47 0 .1 5.37.1 11.96c0 2.11.55 4.17 1.6 5.99L0 24l6.23-1.63a11.9 11.9 0 0 0 5.83 1.49h.01c6.59 0 11.96-5.37 11.96-11.96 0-3.2-1.25-6.2-3.51-8.42ZM12.07 21.84h-.01a9.87 9.87 0 0 1-5.04-1.38l-.36-.21-3.7.97.99-3.61-.24-.37a9.84 9.84 0 0 1-1.52-5.28c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.9 9.88Zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35Z"/>
+                </svg>
+                <span>CONSULTAR</span>
+              </button>
+            </div>
+            <p class="modal-hint">Agregá varios modelos al carrito para consultar todo junto, o consultá este par directo por WhatsApp.</p>
           </div>
         </div>
       </div>
     </div>
   </div>
 
+  <!-- Drawer / Carrito de Consultas -->
+  <div
+    class="cart-backdrop"
+    id="cart-drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="cart-drawer-title"
+    hidden
+  >
+    <aside class="cart-panel" role="document">
+      <div class="cart-header">
+        <div>
+          <span class="cart-eyebrow">ALKLA · URBANO</span>
+          <h2 class="cart-title" id="cart-drawer-title">Carrito de consultas</h2>
+          <p class="cart-subtitle" id="cart-count-subtitle">0 pares seleccionados</p>
+        </div>
+        <button
+          type="button"
+          class="cart-close"
+          id="cart-close"
+          aria-label="Cerrar carrito de consultas"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="cart-body">
+        <!-- Estado vacío del carrito -->
+        <div class="cart-empty" id="cart-empty">
+          <svg class="cart-empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <path d="M16 10a4 4 0 0 1-8 0"></path>
+          </svg>
+          <p class="cart-empty-title">Tu carrito de consultas está vacío</p>
+          <p class="cart-empty-text">
+            Abrí cualquier zapatilla, elegí color y talle EUR, y tocá <strong>Agregar al carrito</strong> para consultar varios modelos a la vez.
+          </p>
+          <button type="button" class="btn-outline" id="cart-empty-cta">Explorar catálogo</button>
+        </div>
+
+        <!-- Lista de zapatillas agregadas -->
+        <ul class="cart-items-list" id="cart-items" aria-label="Zapatillas para consultar"></ul>
+      </div>
+
+      <div class="cart-footer" id="cart-footer" hidden>
+        <p class="cart-promo-note" id="cart-promo-note"></p>
+        <div class="cart-summary">
+          <div class="cart-summary-row">
+            <span>Total de pares</span>
+            <strong id="cart-total-pairs">0</strong>
+          </div>
+          <div class="cart-summary-row" id="cart-subtotal-row" hidden>
+            <span>Subtotal de lista</span>
+            <strong id="cart-subtotal"></strong>
+          </div>
+        </div>
+
+        <button type="button" class="btn-consult" id="cart-consult-btn">
+          <svg class="wa-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.47 0 .1 5.37.1 11.96c0 2.11.55 4.17 1.6 5.99L0 24l6.23-1.63a11.9 11.9 0 0 0 5.83 1.49h.01c6.59 0 11.96-5.37 11.96-11.96 0-3.2-1.25-6.2-3.51-8.42ZM12.07 21.84h-.01a9.87 9.87 0 0 1-5.04-1.38l-.36-.21-3.7.97.99-3.61-.24-.37a9.84 9.84 0 0 1-1.52-5.28c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.9 9.88Zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35Z"/>
+          </svg>
+          <span>CONSULTAR TODO POR WHATSAPP</span>
+        </button>
+
+        <button type="button" class="btn-clear-cart" id="cart-clear-btn">
+          Vaciar carrito
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Notificación rápida al agregar al carrito -->
+  <div class="cart-toast" id="cart-toast" role="status" aria-live="polite" hidden>
+    <span class="cart-toast-text" id="cart-toast-text">Agregado al carrito</span>
+    <button type="button" class="cart-toast-action" id="cart-toast-action">Ver carrito</button>
+  </div>
+
   <!-- Scripts modulares (ordenados para funcionar tanto en servidor web como en archivo local) -->
-  <script defer src="js/config.js?v=2"></script>
-  <script defer src="js/sheets.js?v=2"></script>
-  <script defer src="js/app.js?v=2"></script>
+  <script defer src="js/config.js?v=3"></script>
+  <script defer src="js/sheets.js?v=3"></script>
+  <script defer src="js/app.js?v=3"></script>
 </body>
 </html>

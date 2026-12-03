@@ -80,6 +80,9 @@ window.AlklaApp = (() => {
     lila: '#9E85BA',
   };
 
+  // Clave de persistencia local del carrito de consultas
+  const CART_STORAGE_KEY = 'alkla_consult_cart_v1';
+
   // Estado de la aplicación
   const state = {
     products: [],
@@ -88,6 +91,17 @@ window.AlklaApp = (() => {
     selectedSizeFilter: '',
     selectedColorFilter: '',
     isDemo: false,
+    cart: [],
+    cartOpen: false,
+    cartLastFocusedElement: null,
+    toastTimer: null,
+    slider: {
+      currentIndex: 0,
+      totalSlides: 0,
+      timerId: null,
+      isPaused: false,
+      touchStartX: null,
+    },
     modal: {
       isOpen: false,
       product: null,
@@ -116,7 +130,13 @@ window.AlklaApp = (() => {
     footerWhatsapp: document.getElementById('footer-whatsapp'),
     footerInstagram: document.getElementById('footer-instagram'),
     footerYear: document.getElementById('footer-year'),
-    // Modal
+    // Carrusel de banners
+    heroSlider: document.getElementById('hero-slider'),
+    heroSliderTrack: document.getElementById('hero-slider-track'),
+    heroPrev: document.getElementById('hero-prev'),
+    heroNext: document.getElementById('hero-next'),
+    heroDots: document.getElementById('hero-dots'),
+    // Modal de producto
     modalBackdrop: document.getElementById('product-modal'),
     modalClose: document.getElementById('modal-close'),
     modalImage: document.getElementById('modal-image'),
@@ -129,7 +149,28 @@ window.AlklaApp = (() => {
     modalSelectedSize: document.getElementById('modal-selected-size'),
     modalSizes: document.getElementById('modal-sizes'),
     sizeErrorMsg: document.getElementById('size-error-msg'),
+    modalAddCartBtn: document.getElementById('modal-add-cart-btn'),
     modalConsultBtn: document.getElementById('modal-consult-btn'),
+    // Carrito de consultas
+    cartOpenBtn: document.getElementById('cart-open-btn'),
+    cartBadge: document.getElementById('cart-badge'),
+    cartDrawer: document.getElementById('cart-drawer'),
+    cartClose: document.getElementById('cart-close'),
+    cartCountSubtitle: document.getElementById('cart-count-subtitle'),
+    cartEmpty: document.getElementById('cart-empty'),
+    cartEmptyCta: document.getElementById('cart-empty-cta'),
+    cartItems: document.getElementById('cart-items'),
+    cartFooter: document.getElementById('cart-footer'),
+    cartPromoNote: document.getElementById('cart-promo-note'),
+    cartTotalPairs: document.getElementById('cart-total-pairs'),
+    cartSubtotalRow: document.getElementById('cart-subtotal-row'),
+    cartSubtotal: document.getElementById('cart-subtotal'),
+    cartConsultBtn: document.getElementById('cart-consult-btn'),
+    cartClearBtn: document.getElementById('cart-clear-btn'),
+    // Toast
+    cartToast: document.getElementById('cart-toast'),
+    cartToastText: document.getElementById('cart-toast-text'),
+    cartToastAction: document.getElementById('cart-toast-action'),
   };
 
   /**
@@ -168,6 +209,70 @@ window.AlklaApp = (() => {
 
     const encodedText = encodeURIComponent(message);
     return `https://wa.me/${phone}?text=${encodedText}`;
+  };
+
+  /**
+   * Construye el enlace de WhatsApp para consultar por todos los modelos
+   * acumulados en el carrito de consultas.
+   * @param {Array<Object>} items
+   * @returns {string}
+   */
+  const buildCartWhatsappUrl = (items) => {
+    const phone = getCleanWhatsappNumber();
+    const totalPairs = items.reduce((sum, item) => sum + (item.qty || 1), 0);
+
+    if (items.length === 1 && totalPairs === 1) {
+      const only = items[0];
+      return buildWhatsappUrl(only.model, only.color, only.size);
+    }
+
+    const lines = [
+      'Hola ALKLA! Te consulto por disponibilidad de estas zapatillas:',
+      '',
+    ];
+
+    items.forEach((item, index) => {
+      lines.push(`${index + 1}. ${item.model}`);
+      lines.push(`   - Color: ${item.color}`);
+      lines.push(`   - Talle: ${formatSizeEur(item.size)}`);
+      if ((item.qty || 1) > 1) {
+        lines.push(`   - Cantidad: ${item.qty}`);
+      }
+      lines.push('');
+    });
+
+    lines.push(`Total: ${totalPairs} ${totalPairs === 1 ? 'par' : 'pares'}`);
+
+    return `https://wa.me/${phone}?text=${encodeURIComponent(lines.join('\n'))}`;
+  };
+
+  /**
+   * Extrae un valor numérico de un precio formateado (ej. "$ 110.000" -> 110000).
+   * Devuelve null si no es numérico puro en pesos.
+   * @param {string} priceLabel
+   * @returns {number|null}
+   */
+  const parseNumericPrice = (priceLabel) => {
+    const raw = String(priceLabel || '').trim();
+    if (!raw || /[a-zA-Z€£]/.test(raw)) return null;
+    let cleaned = raw.replace(/[\$\s]/g, '');
+    if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(cleaned)) {
+      cleaned = cleaned.replace(/\./g, '').replace(',', '.');
+    } else if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(cleaned)) {
+      cleaned = cleaned.replace(/,/g, '');
+    } else {
+      cleaned = cleaned.replace(',', '.');
+    }
+    const num = Number(cleaned);
+    return Number.isFinite(num) && num > 0 ? num : null;
+  };
+
+  /**
+   * Sincroniza la clase body.modal-open según haya algún modal/drawer abierto.
+   */
+  const syncBodyScrollLock = () => {
+    const shouldLock = state.modal.isOpen || state.cartOpen;
+    document.body.classList.toggle('modal-open', shouldLock);
   };
 
   // Cola con concurrencia controlada para evitar HTTP 429 de Google Drive
@@ -768,10 +873,12 @@ window.AlklaApp = (() => {
       dom.modalSizes.appendChild(emptyMsg);
       dom.modalSelectedSize.textContent = 'Sin stock';
       dom.modalConsultBtn.disabled = true;
+      if (dom.modalAddCartBtn) dom.modalAddCartBtn.disabled = true;
       return;
     }
 
     dom.modalConsultBtn.disabled = false;
+    if (dom.modalAddCartBtn) dom.modalAddCartBtn.disabled = false;
     dom.modalSelectedSize.textContent = state.modal.selectedSize
       ? `Talle ${formatSizeEur(state.modal.selectedSize)}`
       : 'Seleccioná un talle EUR';
@@ -823,7 +930,7 @@ window.AlklaApp = (() => {
     renderModalVariant();
 
     dom.modalBackdrop.hidden = false;
-    document.body.classList.add('modal-open');
+    syncBodyScrollLock();
     dom.modalClose.focus();
   };
 
@@ -838,7 +945,7 @@ window.AlklaApp = (() => {
     clearSizeValidationError();
 
     dom.modalBackdrop.hidden = true;
-    document.body.classList.remove('modal-open');
+    syncBodyScrollLock();
 
     if (
       state.modal.lastFocusedElement &&
@@ -863,6 +970,427 @@ window.AlklaApp = (() => {
     const variant = product.variants[variantIndex] || product.variants[0];
     const whatsappUrl = buildWhatsappUrl(product.model, variant.color, selectedSize);
     window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+  };
+
+  /**
+   * Valida la selección actual del modal y agrega el par al carrito de consultas.
+   */
+  const handleAddToCartClick = () => {
+    const { product, variantIndex, selectedSize } = state.modal;
+    if (!product) return;
+
+    if (!selectedSize) {
+      showSizeValidationError();
+      return;
+    }
+
+    const variant = product.variants[variantIndex] || product.variants[0];
+    const displayPrice =
+      variant.price || product.variants.find((v) => v.price)?.price || '';
+
+    addCartItem({
+      model: product.model,
+      color: variant.color,
+      baseColor: variant.baseColor || variant.color,
+      size: selectedSize,
+      price: displayPrice,
+      image: variant.image || '',
+      imageFallbacks: variant.imageFallbacks || (variant.image ? [variant.image] : []),
+    });
+  };
+
+  // ==========================================================================
+  // Carrito de Consultas (Persistencia, Render y WhatsApp múltiple)
+  // ==========================================================================
+
+  const loadCartFromStorage = () => {
+    try {
+      const raw = window.localStorage.getItem(CART_STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter((i) => i && i.model && i.size) : [];
+    } catch {
+      return [];
+    }
+  };
+
+  const saveCartToStorage = () => {
+    try {
+      window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(state.cart));
+    } catch {
+      // Ignorar errores de cuota o modo privado
+    }
+  };
+
+  const getCartTotalPairs = () =>
+    state.cart.reduce((total, item) => total + (Number(item.qty) || 1), 0);
+
+  const showCartToast = (message) => {
+    if (!dom.cartToast || !dom.cartToastText) return;
+    dom.cartToastText.textContent = message;
+    dom.cartToast.hidden = false;
+
+    if (state.toastTimer) {
+      window.clearTimeout(state.toastTimer);
+    }
+    state.toastTimer = window.setTimeout(() => {
+      dom.cartToast.hidden = true;
+      state.toastTimer = null;
+    }, 3600);
+  };
+
+  const updateCartBadge = (animate = false) => {
+    if (!dom.cartBadge) return;
+    const total = getCartTotalPairs();
+    dom.cartBadge.textContent = String(total);
+    dom.cartBadge.hidden = total === 0;
+
+    if (animate && total > 0) {
+      dom.cartBadge.classList.remove('is-bumped');
+      void dom.cartBadge.offsetWidth;
+      dom.cartBadge.classList.add('is-bumped');
+    }
+  };
+
+  const renderCartDrawer = () => {
+    if (!dom.cartItems) return;
+    const totalPairs = getCartTotalPairs();
+
+    if (dom.cartCountSubtitle) {
+      dom.cartCountSubtitle.textContent = `${totalPairs} ${
+        totalPairs === 1 ? 'par seleccionado' : 'pares seleccionados'
+      }`;
+    }
+
+    dom.cartItems.innerHTML = '';
+
+    if (state.cart.length === 0) {
+      if (dom.cartEmpty) dom.cartEmpty.hidden = false;
+      if (dom.cartFooter) dom.cartFooter.hidden = true;
+      return;
+    }
+
+    if (dom.cartEmpty) dom.cartEmpty.hidden = true;
+    if (dom.cartFooter) dom.cartFooter.hidden = false;
+
+    const fragment = document.createDocumentFragment();
+    let numericSubtotal = 0;
+    let allHaveNumericPrices = true;
+
+    state.cart.forEach((item) => {
+      const qty = Number(item.qty) || 1;
+      const unitNum = parseNumericPrice(item.price);
+      if (unitNum !== null) {
+        numericSubtotal += unitNum * qty;
+      } else {
+        allHaveNumericPrices = false;
+      }
+
+      const li = document.createElement('li');
+      li.className = 'cart-item';
+
+      const thumbWrap = document.createElement('div');
+      thumbWrap.className = 'cart-item-thumb-wrap';
+      const thumbImg = document.createElement('img');
+      thumbImg.className = 'cart-item-thumb';
+      thumbImg.decoding = 'async';
+      applyImageWithFallback(
+        thumbImg,
+        item.imageFallbacks && item.imageFallbacks.length > 0
+          ? item.imageFallbacks
+          : item.image,
+        `${item.model} — ${item.color}`,
+        { priority: true }
+      );
+      thumbWrap.appendChild(thumbImg);
+
+      const info = document.createElement('div');
+      info.className = 'cart-item-info';
+
+      const topRow = document.createElement('div');
+      topRow.className = 'cart-item-top';
+
+      const modelEl = document.createElement('h3');
+      modelEl.className = 'cart-item-model';
+      modelEl.textContent = item.model;
+
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'cart-item-remove';
+      removeBtn.setAttribute('aria-label', `Quitar ${item.model} del carrito`);
+      removeBtn.innerHTML = `
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      `;
+      removeBtn.addEventListener('click', () => removeCartItem(item.key));
+
+      topRow.append(modelEl, removeBtn);
+
+      const meta = document.createElement('div');
+      meta.className = 'cart-item-meta';
+      meta.appendChild(createSwatchDot(item.baseColor || item.color));
+      const metaText = document.createElement('span');
+      metaText.textContent = `${item.color} · Talle ${formatSizeEur(item.size)}`;
+      meta.appendChild(metaText);
+
+      const bottomRow = document.createElement('div');
+      bottomRow.className = 'cart-item-bottom';
+
+      const priceEl = document.createElement('span');
+      priceEl.className = 'cart-item-price';
+      priceEl.textContent = item.price || '';
+
+      const qtyControl = document.createElement('div');
+      qtyControl.className = 'cart-qty';
+
+      const minusBtn = document.createElement('button');
+      minusBtn.type = 'button';
+      minusBtn.className = 'cart-qty-btn';
+      minusBtn.textContent = '−';
+      minusBtn.setAttribute('aria-label', `Disminuir cantidad de ${item.model}`);
+      minusBtn.addEventListener('click', () => updateCartItemQty(item.key, -1));
+
+      const qtyVal = document.createElement('span');
+      qtyVal.className = 'cart-qty-val';
+      qtyVal.textContent = String(qty);
+
+      const plusBtn = document.createElement('button');
+      plusBtn.type = 'button';
+      plusBtn.className = 'cart-qty-btn';
+      plusBtn.textContent = '+';
+      plusBtn.setAttribute('aria-label', `Aumentar cantidad de ${item.model}`);
+      plusBtn.addEventListener('click', () => updateCartItemQty(item.key, 1));
+
+      qtyControl.append(minusBtn, qtyVal, plusBtn);
+      bottomRow.append(priceEl, qtyControl);
+
+      info.append(topRow, meta, bottomRow);
+      li.append(thumbWrap, info);
+      fragment.appendChild(li);
+    });
+
+    dom.cartItems.appendChild(fragment);
+
+    if (dom.cartTotalPairs) {
+      dom.cartTotalPairs.textContent = `${totalPairs} ${totalPairs === 1 ? 'par' : 'pares'}`;
+    }
+
+    if (dom.cartPromoNote) {
+      dom.cartPromoNote.textContent =
+        totalPairs === 1
+          ? 'Tip: sumá 1 par más para aprovechar la Oferta Apertura 2x $210.000 hasta el 15/01.'
+          : '¡Genial! Tu selección aplica a la Oferta Apertura 2x $210.000 hasta el 15/01.';
+    }
+
+    if (dom.cartSubtotalRow && dom.cartSubtotal) {
+      if (allHaveNumericPrices && numericSubtotal > 0) {
+        dom.cartSubtotal.textContent = sheets.formatPrice(numericSubtotal);
+        dom.cartSubtotalRow.hidden = false;
+      } else {
+        dom.cartSubtotalRow.hidden = true;
+      }
+    }
+  };
+
+  const addCartItem = (newItem) => {
+    const key = [
+      sheets.normalizeKey(newItem.model),
+      sheets.normalizeKey(newItem.color),
+      sheets.normalizeKey(newItem.size),
+    ].join('|');
+
+    const existing = state.cart.find((item) => item.key === key);
+    if (existing) {
+      existing.qty = Math.min((Number(existing.qty) || 1) + 1, 20);
+    } else {
+      state.cart.push({
+        ...newItem,
+        key,
+        qty: 1,
+      });
+    }
+
+    saveCartToStorage();
+    updateCartBadge(true);
+    renderCartDrawer();
+    showCartToast(`${newItem.model} (${formatSizeEur(newItem.size)}) en el carrito`);
+  };
+
+  const updateCartItemQty = (key, delta) => {
+    const index = state.cart.findIndex((item) => item.key === key);
+    if (index === -1) return;
+
+    const nextQty = (Number(state.cart[index].qty) || 1) + delta;
+    if (nextQty <= 0) {
+      state.cart.splice(index, 1);
+    } else {
+      state.cart[index].qty = Math.min(nextQty, 20);
+    }
+
+    saveCartToStorage();
+    updateCartBadge(false);
+    renderCartDrawer();
+  };
+
+  const removeCartItem = (key) => {
+    state.cart = state.cart.filter((item) => item.key !== key);
+    saveCartToStorage();
+    updateCartBadge(false);
+    renderCartDrawer();
+  };
+
+  const clearCart = () => {
+    state.cart = [];
+    saveCartToStorage();
+    updateCartBadge(false);
+    renderCartDrawer();
+  };
+
+  const openCartDrawer = () => {
+    if (!dom.cartDrawer || state.cartOpen) return;
+    if (state.modal.isOpen) {
+      closeProductModal();
+    }
+    if (dom.cartToast) {
+      dom.cartToast.hidden = true;
+    }
+
+    state.cartLastFocusedElement = document.activeElement;
+    state.cartOpen = true;
+    renderCartDrawer();
+    dom.cartDrawer.hidden = false;
+    syncBodyScrollLock();
+    if (dom.cartClose) dom.cartClose.focus();
+  };
+
+  const closeCartDrawer = () => {
+    if (!dom.cartDrawer || !state.cartOpen) return;
+    state.cartOpen = false;
+    dom.cartDrawer.hidden = true;
+    syncBodyScrollLock();
+
+    if (
+      state.cartLastFocusedElement &&
+      typeof state.cartLastFocusedElement.focus === 'function'
+    ) {
+      state.cartLastFocusedElement.focus();
+    }
+  };
+
+  const handleCartConsultClick = () => {
+    if (state.cart.length === 0) return;
+    const whatsappUrl = buildCartWhatsappUrl(state.cart);
+    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+  };
+
+  // ==========================================================================
+  // Carrusel de Banners Editoriales
+  // ==========================================================================
+
+  const goToSlide = (targetIndex) => {
+    if (!dom.heroSliderTrack || state.slider.totalSlides <= 1) return;
+    const total = state.slider.totalSlides;
+    const normalized = ((targetIndex % total) + total) % total;
+    state.slider.currentIndex = normalized;
+    dom.heroSliderTrack.style.transform = `translate3d(-${normalized * 100}%, 0, 0)`;
+
+    if (dom.heroDots) {
+      const dots = dom.heroDots.querySelectorAll('.hero-dot');
+      dots.forEach((dot, idx) => {
+        const active = idx === normalized;
+        dot.classList.toggle('is-active', active);
+        dot.setAttribute('aria-selected', String(active));
+      });
+    }
+  };
+
+  const stopSliderAutoplay = () => {
+    if (state.slider.timerId) {
+      window.clearInterval(state.slider.timerId);
+      state.slider.timerId = null;
+    }
+  };
+
+  const startSliderAutoplay = () => {
+    stopSliderAutoplay();
+    const prefersReduced =
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || state.slider.totalSlides <= 1) return;
+
+    state.slider.timerId = window.setInterval(() => {
+      if (!state.slider.isPaused && !state.modal.isOpen && !state.cartOpen) {
+        goToSlide(state.slider.currentIndex + 1);
+      }
+    }, 6500);
+  };
+
+  const initHeroSlider = () => {
+    if (!dom.heroSlider || !dom.heroSliderTrack) return;
+    const slides = dom.heroSliderTrack.querySelectorAll('.hero-banner');
+    state.slider.totalSlides = slides.length;
+    if (slides.length <= 1) return;
+
+    if (dom.heroPrev) {
+      dom.heroPrev.addEventListener('click', () => {
+        goToSlide(state.slider.currentIndex - 1);
+        startSliderAutoplay();
+      });
+    }
+
+    if (dom.heroNext) {
+      dom.heroNext.addEventListener('click', () => {
+        goToSlide(state.slider.currentIndex + 1);
+        startSliderAutoplay();
+      });
+    }
+
+    if (dom.heroDots) {
+      dom.heroDots.addEventListener('click', (event) => {
+        const dot = event.target.closest('.hero-dot');
+        if (!dot) return;
+        const slideIdx = Number(dot.dataset.slide);
+        if (!Number.isNaN(slideIdx)) {
+          goToSlide(slideIdx);
+          startSliderAutoplay();
+        }
+      });
+    }
+
+    dom.heroSlider.addEventListener('mouseenter', () => {
+      state.slider.isPaused = true;
+    });
+    dom.heroSlider.addEventListener('mouseleave', () => {
+      state.slider.isPaused = false;
+    });
+
+    dom.heroSlider.addEventListener(
+      'touchstart',
+      (event) => {
+        if (event.touches && event.touches.length === 1) {
+          state.slider.touchStartX = event.touches[0].clientX;
+        }
+      },
+      { passive: true }
+    );
+
+    dom.heroSlider.addEventListener(
+      'touchend',
+      (event) => {
+        if (state.slider.touchStartX === null || !event.changedTouches) return;
+        const deltaX = event.changedTouches[0].clientX - state.slider.touchStartX;
+        state.slider.touchStartX = null;
+        if (Math.abs(deltaX) > 45) {
+          goToSlide(state.slider.currentIndex + (deltaX < 0 ? 1 : -1));
+          startSliderAutoplay();
+        }
+      },
+      { passive: true }
+    );
+
+    goToSlide(0);
+    startSliderAutoplay();
   };
 
   /**
@@ -937,6 +1465,9 @@ window.AlklaApp = (() => {
     // Eventos del modal
     dom.modalClose.addEventListener('click', closeProductModal);
     dom.modalConsultBtn.addEventListener('click', handleConsultClick);
+    if (dom.modalAddCartBtn) {
+      dom.modalAddCartBtn.addEventListener('click', handleAddToCartClick);
+    }
 
     dom.modalBackdrop.addEventListener('click', (event) => {
       if (event.target === dom.modalBackdrop) {
@@ -944,8 +1475,42 @@ window.AlklaApp = (() => {
       }
     });
 
+    // Eventos del carrito de consultas
+    if (dom.cartOpenBtn) {
+      dom.cartOpenBtn.addEventListener('click', openCartDrawer);
+    }
+    if (dom.cartClose) {
+      dom.cartClose.addEventListener('click', closeCartDrawer);
+    }
+    if (dom.cartEmptyCta) {
+      dom.cartEmptyCta.addEventListener('click', () => {
+        closeCartDrawer();
+        const catalogEl = document.getElementById('catalogo');
+        if (catalogEl) catalogEl.scrollIntoView({ behavior: 'smooth' });
+      });
+    }
+    if (dom.cartDrawer) {
+      dom.cartDrawer.addEventListener('click', (event) => {
+        if (event.target === dom.cartDrawer) {
+          closeCartDrawer();
+        }
+      });
+    }
+    if (dom.cartConsultBtn) {
+      dom.cartConsultBtn.addEventListener('click', handleCartConsultClick);
+    }
+    if (dom.cartClearBtn) {
+      dom.cartClearBtn.addEventListener('click', clearCart);
+    }
+    if (dom.cartToastAction) {
+      dom.cartToastAction.addEventListener('click', openCartDrawer);
+    }
+
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && state.modal.isOpen) {
+      if (event.key !== 'Escape') return;
+      if (state.cartOpen) {
+        closeCartDrawer();
+      } else if (state.modal.isOpen) {
         closeProductModal();
       }
     });
@@ -980,6 +1545,10 @@ window.AlklaApp = (() => {
    * Inicializa la aplicación.
    */
   const init = () => {
+    state.cart = loadCartFromStorage();
+    updateCartBadge(false);
+    renderCartDrawer();
+    initHeroSlider();
     setupFooter();
     bindEvents();
     loadAndRenderCatalog();
@@ -990,6 +1559,7 @@ window.AlklaApp = (() => {
   return {
     init,
     buildWhatsappUrl,
+    buildCartWhatsappUrl,
     resetAllFilters,
   };
 })();
