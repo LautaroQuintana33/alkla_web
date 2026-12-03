@@ -279,8 +279,8 @@ window.AlklaSheets = (() => {
 
   /**
    * Agrupa filas con exactamente el mismo "modelo" en una sola tarjeta con
-   * múltiples variantes. Si dos filas tienen el mismo modelo y color pero
-   * distinta imagen, se conservan ambas variantes para no ocultar fotos.
+   * múltiples variantes. Las filas con el mismo "modelo" y mismo "color" se
+   * unifican en una sola entrada combinando sus talles sin duplicados.
    * @param {Array<Object>} rawRows
    * @param {string} [imageVersion='']
    * @returns {Array<Object>}
@@ -295,7 +295,7 @@ window.AlklaSheets = (() => {
       const modelName = String(row.modelo ?? row.model ?? '').trim();
       if (!modelName) return;
 
-      const baseColorName = String(row.color ?? 'Único').trim() || 'Único';
+      const colorName = String(row.color ?? 'Único').trim() || 'Único';
       const priceLabel = formatPrice(row.precio ?? row.price ?? '');
       const sizes = parseSizes(row.talles ?? row.talle ?? row.sizes ?? '');
       const rawImage = row.imagen ?? row.foto ?? row.image ?? '';
@@ -313,32 +313,24 @@ window.AlklaSheets = (() => {
       }
 
       const product = modelMap.get(modelKey);
-      const colorKey = normalizeKey(baseColorName);
-      const sameColorVariants = product.variants.filter(
-        (v) => normalizeKey(v.baseColor || v.color) === colorKey
-      );
-      const sameImageVariant = sameColorVariants.find(
-        (v) => !imageUrl || !v.image || v.image === imageUrl
+      const colorKey = normalizeKey(colorName);
+      const existingVariant = product.variants.find(
+        (v) => normalizeKey(v.color) === colorKey
       );
 
-      if (sameImageVariant) {
-        sameImageVariant.sizes = sortSizes([...new Set([...sameImageVariant.sizes, ...sizes])]);
-        if (!sameImageVariant.image && imageUrl) {
-          sameImageVariant.image = imageUrl;
-          sameImageVariant.imageFallbacks = imageCandidates;
+      if (existingVariant) {
+        existingVariant.sizes = sortSizes([...new Set([...existingVariant.sizes, ...sizes])]);
+        if (!existingVariant.image && imageUrl) {
+          existingVariant.image = imageUrl;
+          existingVariant.imageFallbacks = imageCandidates;
         }
-        if (!sameImageVariant.price && priceLabel) {
-          sameImageVariant.price = priceLabel;
+        if (!existingVariant.price && priceLabel) {
+          existingVariant.price = priceLabel;
         }
       } else {
-        const displayColor =
-          sameColorVariants.length > 0
-            ? `${baseColorName} (${sameColorVariants.length + 1})`
-            : baseColorName;
-
         product.variants.push({
-          color: displayColor,
-          baseColor: baseColorName,
+          color: colorName,
+          baseColor: colorName,
           price: priceLabel,
           sizes,
           image: imageUrl,
@@ -350,21 +342,17 @@ window.AlklaSheets = (() => {
     // Enriquecer cada producto con totales de talles y colores para filtrado veloz
     return Array.from(modelMap.values()).map((product) => {
       const sizeSet = new Set();
-      const colorMap = new Map();
+      const colorList = [];
 
       product.variants.forEach((variant) => {
-        const filterColor = variant.baseColor || variant.color;
-        const filterColorKey = normalizeKey(filterColor);
-        if (!colorMap.has(filterColorKey)) {
-          colorMap.set(filterColorKey, filterColor);
-        }
+        colorList.push(variant.color);
         variant.sizes.forEach((s) => sizeSet.add(s));
       });
 
       return {
         ...product,
         allSizes: sortSizes(Array.from(sizeSet)),
-        allColors: Array.from(colorMap.values()),
+        allColors: colorList,
       };
     });
   };

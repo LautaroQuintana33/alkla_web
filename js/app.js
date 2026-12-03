@@ -712,7 +712,7 @@ window.AlklaApp = (() => {
       if (product.variants.length > 1) {
         const badge = document.createElement('span');
         badge.className = 'card-badge';
-        badge.textContent = `${product.variants.length} opciones`;
+        badge.textContent = `${product.variants.length} colores`;
         media.appendChild(badge);
       }
 
