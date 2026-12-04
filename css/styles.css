@@ -2321,6 +2321,80 @@ button {
 }
 
 /* ==========================================================================
+   Botones Flotantes Siempre Visibles (Instagram + WhatsApp)
+   ========================================================================== */
+.floating-social {
+  position: fixed;
+  right: 14px;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  transition: opacity 0.2s var(--ease), transform 0.2s var(--ease);
+}
+
+body.modal-open .floating-social {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(12px);
+}
+
+.floating-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--gold);
+  background-color: var(--surface-dark);
+  color: var(--text-on-dark);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  transition: transform 0.22s var(--ease), background-color 0.22s var(--ease), box-shadow 0.22s var(--ease), border-color 0.22s var(--ease), color 0.22s var(--ease);
+}
+
+.floating-btn--wa {
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.34), 0 0 0 2px rgba(197, 160, 89, 0.2);
+}
+
+.floating-btn--ig {
+  border-color: var(--gold-border);
+}
+
+.floating-btn:hover {
+  transform: translateY(-2px);
+  background-color: var(--surface-dark-hover);
+  border-color: var(--gold-light);
+  color: var(--gold-light);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38), 0 0 0 3px rgba(197, 160, 89, 0.22);
+}
+
+.floating-btn:focus-visible {
+  outline: 2px solid var(--gold-light);
+  outline-offset: 2px;
+}
+
+.floating-btn .wa-icon,
+.floating-btn .ig-icon {
+  width: 21px;
+  height: 21px;
+}
+
+.floating-btn-label {
+  display: none;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
    Animaciones
    ========================================================================== */
 @keyframes fadeIn {
@@ -2479,6 +2553,28 @@ button {
 }
 
 @media (min-width: 768px) {
+  .floating-social {
+    right: 22px;
+    bottom: 24px;
+    gap: 10px;
+  }
+
+  .floating-btn {
+    width: auto;
+    height: 44px;
+    padding: 0 16px;
+  }
+
+  .floating-btn .wa-icon,
+  .floating-btn .ig-icon {
+    width: 19px;
+    height: 19px;
+  }
+
+  .floating-btn-label {
+    display: inline;
+  }
+
   .policy-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;

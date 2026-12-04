@@ -97,6 +97,7 @@ window.AlklaApp = (() => {
     sizeGuideOpen: false,
     sizeGuideLastFocusedElement: null,
     toastTimer: null,
+    searchScrollTimer: null,
     slider: {
       currentIndex: 0,
       totalSlides: 0,
@@ -115,6 +116,8 @@ window.AlklaApp = (() => {
 
   // Referencias al DOM
   const dom = {
+    siteHeader: document.getElementById('site-header'),
+    catalogSection: document.getElementById('catalogo'),
     brandReset: document.getElementById('brand-reset'),
     searchInput: document.getElementById('search-input'),
     searchClear: document.getElementById('search-clear'),
@@ -131,6 +134,8 @@ window.AlklaApp = (() => {
     retryBtn: document.getElementById('retry-btn'),
     footerWhatsapp: document.getElementById('footer-whatsapp'),
     footerInstagram: document.getElementById('footer-instagram'),
+    floatingWhatsapp: document.getElementById('floating-whatsapp'),
+    floatingInstagram: document.getElementById('floating-instagram'),
     footerYear: document.getElementById('footer-year'),
     // Carrusel de banners
     heroSlider: document.getElementById('hero-slider'),
@@ -1453,9 +1458,54 @@ window.AlklaApp = (() => {
   };
 
   /**
-   * Resetea búsqueda y filtros rápidos.
+   * Desplaza suavemente el scroll al inicio del catálogo respetando la altura
+   * real del header sticky (tanto en móvil como en escritorio).
+   * @param {{ force?: boolean }} [options]
    */
-  const resetAllFilters = () => {
+  const scrollToCatalog = (options = {}) => {
+    const { force = false } = options;
+    if (!dom.catalogSection) return;
+
+    const headerHeight = dom.siteHeader
+      ? dom.siteHeader.getBoundingClientRect().height
+      : 0;
+    const targetTop = Math.max(
+      0,
+      Math.round(dom.catalogSection.getBoundingClientRect().top + window.scrollY - headerHeight - 8)
+    );
+
+    if (!force && Math.abs(window.scrollY - targetTop) <= 36) {
+      return;
+    }
+
+    const prefersReduced =
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({
+      top: targetTop,
+      behavior: prefersReduced ? 'auto' : 'smooth',
+    });
+  };
+
+  /**
+   * Programa el scroll al catálogo tras escribir en el buscador para evitar
+   * saltos bruscos entre tecla y tecla.
+   */
+  const scheduleSearchScroll = () => {
+    if (state.searchScrollTimer) {
+      window.clearTimeout(state.searchScrollTimer);
+    }
+    state.searchScrollTimer = window.setTimeout(() => {
+      state.searchScrollTimer = null;
+      scrollToCatalog();
+    }, 220);
+  };
+
+  /**
+   * Resetea búsqueda y filtros rápidos.
+   * @param {{ scrollToResults?: boolean }} [options]
+   */
+  const resetAllFilters = (options = {}) => {
+    const { scrollToResults = false } = options;
     state.searchQuery = '';
     state.selectedSizeFilter = '';
     state.selectedColorFilter = '';
@@ -1463,26 +1513,33 @@ window.AlklaApp = (() => {
     dom.filterSize.value = '';
     dom.filterColor.value = '';
     applyFilters();
+    if (scrollToResults) {
+      scrollToCatalog();
+    }
   };
 
   /**
-   * Configura enlaces estáticos del footer.
+   * Configura enlaces estáticos del footer y botones flotantes de contacto.
    */
   const setupFooter = () => {
     if (dom.footerYear) {
       dom.footerYear.textContent = String(new Date().getFullYear());
     }
-    if (dom.footerWhatsapp) {
-      const phone = getCleanWhatsappNumber();
-      const generalMsg = encodeURIComponent(
-        'Hola ALKLA! Quiero consultar por el catálogo de zapatillas urbanas.'
-      );
-      dom.footerWhatsapp.href = `https://wa.me/${phone}?text=${generalMsg}`;
-    }
-    if (dom.footerInstagram) {
-      const igUrl = String(config?.INSTAGRAM_URL || '').trim();
-      dom.footerInstagram.href = igUrl || 'https://www.instagram.com/';
-    }
+
+    const phone = getCleanWhatsappNumber();
+    const generalMsg = encodeURIComponent(
+      'Hola ALKLA! Quiero consultar por el catálogo de zapatillas urbanas.'
+    );
+    const waHref = `https://wa.me/${phone}?text=${generalMsg}`;
+    const igUrl = String(config?.INSTAGRAM_URL || '').trim() || 'https://www.instagram.com/';
+
+    [dom.footerWhatsapp, dom.floatingWhatsapp].forEach((link) => {
+      if (link) link.href = waHref;
+    });
+
+    [dom.footerInstagram, dom.floatingInstagram].forEach((link) => {
+      if (link) link.href = igUrl;
+    });
   };
 
   /**
@@ -1498,6 +1555,19 @@ window.AlklaApp = (() => {
     dom.searchInput.addEventListener('input', (event) => {
       state.searchQuery = event.target.value;
       applyFilters();
+      if (state.searchQuery.trim().length > 0) {
+        scheduleSearchScroll();
+      }
+    });
+
+    dom.searchInput.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter') return;
+      if (state.searchScrollTimer) {
+        window.clearTimeout(state.searchScrollTimer);
+        state.searchScrollTimer = null;
+      }
+      scrollToCatalog({ force: true });
+      dom.searchInput.blur();
     });
 
     dom.searchClear.addEventListener('click', () => {
@@ -1505,20 +1575,27 @@ window.AlklaApp = (() => {
       dom.searchInput.value = '';
       dom.searchInput.focus();
       applyFilters();
+      scrollToCatalog();
     });
 
     dom.filterSize.addEventListener('change', (event) => {
       state.selectedSizeFilter = event.target.value;
       applyFilters();
+      scrollToCatalog();
     });
 
     dom.filterColor.addEventListener('change', (event) => {
       state.selectedColorFilter = event.target.value;
       applyFilters();
+      scrollToCatalog();
     });
 
-    dom.clearFiltersBtn.addEventListener('click', resetAllFilters);
-    dom.emptyResetBtn.addEventListener('click', resetAllFilters);
+    dom.clearFiltersBtn.addEventListener('click', () =>
+      resetAllFilters({ scrollToResults: true })
+    );
+    dom.emptyResetBtn.addEventListener('click', () =>
+      resetAllFilters({ scrollToResults: true })
+    );
     dom.retryBtn.addEventListener('click', loadAndRenderCatalog);
 
     // Eventos del modal
@@ -1544,8 +1621,7 @@ window.AlklaApp = (() => {
     if (dom.cartEmptyCta) {
       dom.cartEmptyCta.addEventListener('click', () => {
         closeCartDrawer();
-        const catalogEl = document.getElementById('catalogo');
-        if (catalogEl) catalogEl.scrollIntoView({ behavior: 'smooth' });
+        scrollToCatalog({ force: true });
       });
     }
     if (dom.cartDrawer) {
