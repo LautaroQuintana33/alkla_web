@@ -20,7 +20,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@500;600;700;800&display=swap"
     rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=9" />
+  <link rel="stylesheet" href="css/styles.css?v=10" />
 </head>
 
 <body>
@@ -80,7 +80,7 @@
       </div>
     </div>
 
-    <!-- Barra rápida de filtros (Talle y Color) -->
+    <!-- Barra rápida de filtros (Talle, Marca y Orden) -->
     <div class="filters-bar">
       <div class="container filters-inner">
         <div class="filters-controls">
@@ -98,10 +98,10 @@
           </div>
 
           <div class="filter-field">
-            <label for="filter-color" class="filter-label">Color</label>
+            <label for="filter-brand" class="filter-label">Marca</label>
             <div class="select-wrap">
-              <select id="filter-color" class="filter-select" aria-label="Filtrar por color">
-                <option value="">Todos los colores</option>
+              <select id="filter-brand" class="filter-select" aria-label="Filtrar por marca">
+                <option value="">Todas las marcas</option>
               </select>
               <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -110,9 +110,21 @@
             </div>
           </div>
 
-          <button type="button" id="clear-filters" class="btn-clear-filters" hidden>
-            Limpiar filtros
-          </button>
+          <div class="filter-field">
+            <label for="filter-sort" class="filter-label">Ordenar</label>
+            <div class="select-wrap">
+              <select id="filter-sort" class="filter-select" aria-label="Ordenar zapatillas">
+                <option value="relevante">Relevante</option>
+                <option value="nuevo">Nuevo</option>
+                <option value="precio-asc">Precio: menor a mayor</option>
+                <option value="precio-desc">Precio: mayor a menor</option>
+              </select>
+              <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </div>
+          </div>
 
           <button type="button" id="size-guide-open-btn" class="btn-size-guide" aria-haspopup="dialog"
             aria-controls="size-guide-modal">
@@ -127,6 +139,10 @@
               <path d="m17.5 15.5 2-2"></path>
             </svg>
             <span>Tabla de talles</span>
+          </button>
+
+          <button type="button" id="clear-filters" class="btn-clear-filters" hidden>
+            Limpiar filtros
           </button>
         </div>
 
@@ -253,7 +269,7 @@
         </svg>
         <h2 class="state-title">No encontramos modelos con esos filtros</h2>
         <p class="state-text">
-          Probá limpiando la búsqueda o seleccionando otro talle o color.
+          Probá limpiando la búsqueda o seleccionando otro talle o marca.
         </p>
         <button type="button" class="btn-outline" id="empty-reset-btn">Ver todo el catálogo</button>
       </section>
@@ -704,9 +720,9 @@
   </div>
 
   <!-- Scripts modulares (ordenados para funcionar tanto en servidor web como en archivo local) -->
-  <script defer src="js/config.js?v=9"></script>
-  <script defer src="js/sheets.js?v=9"></script>
-  <script defer src="js/app.js?v=9"></script>
+  <script defer src="js/config.js?v=10"></script>
+  <script defer src="js/sheets.js?v=10"></script>
+  <script defer src="js/app.js?v=10"></script>
 </body>
 
 </html>

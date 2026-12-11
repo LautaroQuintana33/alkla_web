@@ -441,22 +441,22 @@ button {
 }
 
 .btn-size-guide {
-  grid-column: 1 / -1;
-  height: 36px;
-  padding: 0 14px;
+  height: 38px;
+  padding: 0 12px;
   border: 1px solid var(--border-medium);
   border-radius: var(--radius-sm);
   background-color: var(--bg-page);
   color: var(--text-primary);
   font-family: var(--font-display);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 6px;
+  white-space: nowrap;
   transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease), color 0.2s var(--ease);
 }
 
@@ -2552,12 +2552,13 @@ body.modal-open .floating-social {
 
   .filters-controls {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-end;
-    gap: 12px;
+    gap: 10px 12px;
   }
 
   .filter-field {
-    min-width: 175px;
+    min-width: 158px;
   }
 
   .btn-clear-filters {
@@ -2568,6 +2569,9 @@ body.modal-open .floating-social {
   .btn-size-guide {
     grid-column: auto;
     height: 38px;
+    padding: 0 14px;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
     white-space: nowrap;
   }
 

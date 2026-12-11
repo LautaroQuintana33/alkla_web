@@ -89,7 +89,8 @@ window.AlklaApp = (() => {
     filteredProducts: [],
     searchQuery: '',
     selectedSizeFilter: '',
-    selectedColorFilter: '',
+    selectedBrandFilter: '',
+    selectedSort: 'relevante',
     isDemo: false,
     cart: [],
     cartOpen: false,
@@ -124,7 +125,8 @@ window.AlklaApp = (() => {
     searchInput: document.getElementById('search-input'),
     searchClear: document.getElementById('search-clear'),
     filterSize: document.getElementById('filter-size'),
-    filterColor: document.getElementById('filter-color'),
+    filterBrand: document.getElementById('filter-brand'),
+    filterSort: document.getElementById('filter-sort'),
     clearFiltersBtn: document.getElementById('clear-filters'),
     resultsCounter: document.getElementById('results-counter'),
     demoBadge: document.getElementById('demo-badge'),
@@ -607,25 +609,26 @@ window.AlklaApp = (() => {
   };
 
   /**
-   * Pobla dinámicamente los selectores de Talle y Color con los datos reales.
+   * Pobla dinámicamente los selectores de Talle y Marca con los datos reales.
    * @param {Array<Object>} products
    */
   const populateFilters = (products) => {
     const sizeSet = new Set();
-    const colorMap = new Map();
+    const brandMap = new Map();
 
     products.forEach((product) => {
       product.allSizes.forEach((s) => sizeSet.add(s));
-      product.allColors.forEach((color) => {
-        const key = sheets.normalizeKey(color);
-        if (!colorMap.has(key)) {
-          colorMap.set(key, color);
+      const brand = String(product.brand || '').trim();
+      if (brand) {
+        const key = sheets.normalizeKey(brand);
+        if (!brandMap.has(key)) {
+          brandMap.set(key, brand);
         }
-      });
+      }
     });
 
     const sortedSizes = sheets.sortSizes(Array.from(sizeSet));
-    const sortedColors = Array.from(colorMap.values()).sort((a, b) =>
+    const sortedBrands = Array.from(brandMap.values()).sort((a, b) =>
       a.localeCompare(b, 'es')
     );
 
@@ -638,14 +641,16 @@ window.AlklaApp = (() => {
       dom.filterSize.appendChild(option);
     });
 
-    // Poblar selector de Colores
-    dom.filterColor.innerHTML = '<option value="">Todos los colores</option>';
-    sortedColors.forEach((color) => {
-      const option = document.createElement('option');
-      option.value = color;
-      option.textContent = color;
-      dom.filterColor.appendChild(option);
-    });
+    // Poblar selector de Marcas
+    if (dom.filterBrand) {
+      dom.filterBrand.innerHTML = '<option value="">Todas las marcas</option>';
+      sortedBrands.forEach((brand) => {
+        const option = document.createElement('option');
+        option.value = brand;
+        option.textContent = brand;
+        dom.filterBrand.appendChild(option);
+      });
+    }
   };
 
   /**
@@ -655,16 +660,19 @@ window.AlklaApp = (() => {
    * @returns {number}
    */
   const getPreferredVariantIndex = (product) => {
-    const targetColorKey = sheets.normalizeKey(state.selectedColorFilter);
     const targetSize = state.selectedSizeFilter;
 
-    if (targetColorKey || targetSize) {
-      const exactIdx = product.variants.findIndex((variant) => {
-        const variantColorKey = sheets.normalizeKey(variant.baseColor || variant.color);
-        const colorMatch = !targetColorKey || variantColorKey === targetColorKey;
-        const sizeMatch = !targetSize || variant.sizes.includes(targetSize);
-        return colorMatch && sizeMatch;
-      });
+    if (targetSize) {
+      // Si hay filtro de talle y además una variante nueva con ese talle, priorizarla
+      if (product.isNew) {
+        const newSizeIdx = product.variants.findIndex(
+          (variant) => variant.isNew && variant.sizes.includes(targetSize)
+        );
+        if (newSizeIdx !== -1) return newSizeIdx;
+      }
+      const exactIdx = product.variants.findIndex((variant) =>
+        variant.sizes.includes(targetSize)
+      );
       if (exactIdx !== -1) return exactIdx;
     }
 
@@ -678,42 +686,99 @@ window.AlklaApp = (() => {
   };
 
   /**
-   * Aplica búsqueda instantánea y filtros de talle y color.
+   * Ordena la lista filtrada según el criterio seleccionado en #filter-sort:
+   * - relevante: orden natural del catálogo
+   * - nuevo: primero los marcados como "Nuevo ingreso", de más reciente a más antiguo
+   * - precio-asc: precio de menor a mayor
+   * - precio-desc: precio de mayor a menor
+   * @param {Array<Object>} list
+   * @param {string} sortBy
+   * @returns {Array<Object>}
+   */
+  const sortFilteredProducts = (list, sortBy) => {
+    const sorted = [...list];
+
+    if (sortBy === 'nuevo') {
+      sorted.sort((a, b) => {
+        const newDiff = (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0);
+        if (newDiff !== 0) return newDiff;
+        const latestDiff = (b.latestRowIndex ?? 0) - (a.latestRowIndex ?? 0);
+        if (latestDiff !== 0) return latestDiff;
+        return (a.originalIndex ?? 0) - (b.originalIndex ?? 0);
+      });
+      return sorted;
+    }
+
+    if (sortBy === 'precio-asc') {
+      sorted.sort((a, b) => {
+        const priceA = typeof a.minPrice === 'number' ? a.minPrice : Number.POSITIVE_INFINITY;
+        const priceB = typeof b.minPrice === 'number' ? b.minPrice : Number.POSITIVE_INFINITY;
+        if (priceA !== priceB) return priceA - priceB;
+        return (a.originalIndex ?? 0) - (b.originalIndex ?? 0);
+      });
+      return sorted;
+    }
+
+    if (sortBy === 'precio-desc') {
+      sorted.sort((a, b) => {
+        const priceA = typeof a.maxPrice === 'number' ? a.maxPrice : -1;
+        const priceB = typeof b.maxPrice === 'number' ? b.maxPrice : -1;
+        if (priceA !== priceB) return priceB - priceA;
+        return (a.originalIndex ?? 0) - (b.originalIndex ?? 0);
+      });
+      return sorted;
+    }
+
+    // Por defecto: Relevante
+    sorted.sort((a, b) => (a.originalIndex ?? 0) - (b.originalIndex ?? 0));
+    return sorted;
+  };
+
+  /**
+   * Aplica búsqueda instantánea, filtros de talle/marca y ordenamiento.
    */
   const applyFilters = () => {
     const query = sheets.normalizeKey(state.searchQuery);
     const sizeFilter = state.selectedSizeFilter;
-    const colorFilterKey = sheets.normalizeKey(state.selectedColorFilter);
+    const brandFilterKey = sheets.normalizeKey(state.selectedBrandFilter);
+    const sortBy = state.selectedSort || 'relevante';
 
-    state.filteredProducts = state.products.filter((product) => {
-      // Búsqueda por modelo o por nombre de color
+    const matched = state.products.filter((product) => {
+      // Búsqueda por modelo, marca o nombre de color
       if (query) {
         const modelMatch = sheets.normalizeKey(product.model).includes(query);
+        const brandMatch = sheets.normalizeKey(product.brand).includes(query);
         const colorTextMatch = product.allColors.some((c) =>
           sheets.normalizeKey(c).includes(query)
         );
-        if (!modelMatch && !colorTextMatch) return false;
+        if (!modelMatch && !brandMatch && !colorTextMatch) return false;
       }
 
-      // Filtro combinado por talle y/o color en al menos una variante coherente
-      if (sizeFilter || colorFilterKey) {
-        const hasMatchingVariant = product.variants.some((variant) => {
-          const matchesSize = !sizeFilter || variant.sizes.includes(sizeFilter);
-          const variantColorKey = sheets.normalizeKey(variant.baseColor || variant.color);
-          const matchesColor = !colorFilterKey || variantColorKey === colorFilterKey;
-          return matchesSize && matchesColor;
-        });
-        if (!hasMatchingVariant) return false;
+      // Filtro por marca
+      if (brandFilterKey && sheets.normalizeKey(product.brand) !== brandFilterKey) {
+        return false;
+      }
+
+      // Filtro por talle disponible en al menos una variante
+      if (sizeFilter) {
+        const hasMatchingSize = product.variants.some((variant) =>
+          variant.sizes.includes(sizeFilter)
+        );
+        if (!hasMatchingSize) return false;
       }
 
       return true;
     });
 
-    const hasActiveFilters = Boolean(query || sizeFilter || colorFilterKey);
+    state.filteredProducts = sortFilteredProducts(matched, sortBy);
+
+    const hasActiveFilters = Boolean(
+      query || sizeFilter || brandFilterKey || sortBy !== 'relevante'
+    );
     dom.clearFiltersBtn.hidden = !hasActiveFilters;
     dom.searchClear.hidden = !state.searchQuery;
 
-    updateResultsCounter(hasActiveFilters);
+    updateResultsCounter(Boolean(query || sizeFilter || brandFilterKey));
     renderCatalogGrid();
   };
 
@@ -1605,10 +1670,12 @@ window.AlklaApp = (() => {
     const { scrollToResults = false } = options;
     state.searchQuery = '';
     state.selectedSizeFilter = '';
-    state.selectedColorFilter = '';
+    state.selectedBrandFilter = '';
+    state.selectedSort = 'relevante';
     dom.searchInput.value = '';
     dom.filterSize.value = '';
-    dom.filterColor.value = '';
+    if (dom.filterBrand) dom.filterBrand.value = '';
+    if (dom.filterSort) dom.filterSort.value = 'relevante';
     applyFilters();
     if (scrollToResults) {
       scrollToCatalog();
@@ -1681,11 +1748,21 @@ window.AlklaApp = (() => {
       scrollToCatalog();
     });
 
-    dom.filterColor.addEventListener('change', (event) => {
-      state.selectedColorFilter = event.target.value;
-      applyFilters();
-      scrollToCatalog();
-    });
+    if (dom.filterBrand) {
+      dom.filterBrand.addEventListener('change', (event) => {
+        state.selectedBrandFilter = event.target.value;
+        applyFilters();
+        scrollToCatalog();
+      });
+    }
+
+    if (dom.filterSort) {
+      dom.filterSort.addEventListener('change', (event) => {
+        state.selectedSort = event.target.value || 'relevante';
+        applyFilters();
+        scrollToCatalog();
+      });
+    }
 
     dom.clearFiltersBtn.addEventListener('click', () =>
       resetAllFilters({ scrollToResults: true })
