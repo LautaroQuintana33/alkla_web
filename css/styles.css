@@ -526,11 +526,9 @@ button {
 .hero-banner-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    180deg,
-    rgba(15, 15, 15, 0.72) 0%,
-    rgba(15, 15, 15, 0.88) 100%
-  );
+  background: linear-gradient(180deg,
+      rgba(15, 15, 15, 0.72) 0%,
+      rgba(15, 15, 15, 0.88) 100%);
 }
 
 .hero-banner-inner {
@@ -992,12 +990,10 @@ button {
   position: absolute;
   inset: 0;
   transform: translateX(-100%);
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.55) 50%,
-    rgba(255, 255, 255, 0) 100%
-  );
+  background: linear-gradient(90deg,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(255, 255, 255, 0.55) 50%,
+      rgba(255, 255, 255, 0) 100%);
   animation: shimmer 1.35s infinite;
 }
 
@@ -2442,6 +2438,7 @@ body.modal-open .floating-social {
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
@@ -2452,6 +2449,7 @@ body.modal-open .floating-social {
     opacity: 0;
     transform: translateY(24px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -2459,26 +2457,51 @@ body.modal-open .floating-social {
 }
 
 @keyframes shakeX {
-  0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-6px); }
-  40% { transform: translateX(6px); }
-  60% { transform: translateX(-4px); }
-  80% { transform: translateX(4px); }
+
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  20% {
+    transform: translateX(-6px);
+  }
+
+  40% {
+    transform: translateX(6px);
+  }
+
+  60% {
+    transform: translateX(-4px);
+  }
+
+  80% {
+    transform: translateX(4px);
+  }
 }
 
 @keyframes slideInRight {
   from {
     transform: translateX(100%);
   }
+
   to {
     transform: translateX(0);
   }
 }
 
 @keyframes cartBump {
-  0% { transform: scale(1); }
-  45% { transform: scale(1.26); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(1);
+  }
+
+  45% {
+    transform: scale(1.26);
+  }
+
+  100% {
+    transform: scale(1);
+  }
 }
 
 @keyframes toastUp {
@@ -2486,6 +2509,7 @@ body.modal-open .floating-social {
     opacity: 0;
     transform: translateY(16px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -2552,12 +2576,10 @@ body.modal-open .floating-social {
   }
 
   .hero-banner-scrim {
-    background: linear-gradient(
-      95deg,
-      rgba(15, 15, 15, 0.94) 0%,
-      rgba(15, 15, 15, 0.74) 44%,
-      rgba(15, 15, 15, 0.16) 100%
-    );
+    background: linear-gradient(95deg,
+        rgba(15, 15, 15, 0.94) 0%,
+        rgba(15, 15, 15, 0.74) 44%,
+        rgba(15, 15, 15, 0.16) 100%);
   }
 
   .hero-banner-inner {
@@ -2704,6 +2726,7 @@ body.modal-open .floating-social {
 
 /* Preferencia de movimiento reducido */
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {
