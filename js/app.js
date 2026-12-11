@@ -98,6 +98,8 @@ window.AlklaApp = (() => {
     sizeGuideLastFocusedElement: null,
     toastTimer: null,
     searchScrollTimer: null,
+    historyStack: [],
+    pendingHistoryBacks: 0,
     slider: {
       currentIndex: 0,
       totalSlides: 0,
@@ -286,6 +288,69 @@ window.AlklaApp = (() => {
   const syncBodyScrollLock = () => {
     const shouldLock = state.modal.isOpen || state.cartOpen || state.sizeGuideOpen;
     document.body.classList.toggle('modal-open', shouldLock);
+  };
+
+  // ==========================================================================
+  // Gestión del botón "Atrás" en móviles (Android / iPhone) para modales
+  // ==========================================================================
+
+  const pushOverlayHistory = (overlayName) => {
+    if (!window.history || typeof window.history.pushState !== 'function') return;
+    state.historyStack.push(overlayName);
+    try {
+      window.history.pushState(
+        { alklaOverlay: overlayName, depth: state.historyStack.length },
+        ''
+      );
+    } catch {
+      state.historyStack.pop();
+    }
+  };
+
+  const replaceOverlayHistory = (overlayName) => {
+    if (!window.history || typeof window.history.replaceState !== 'function') return;
+    if (state.historyStack.length > 0) {
+      state.historyStack[state.historyStack.length - 1] = overlayName;
+      try {
+        window.history.replaceState(
+          { alklaOverlay: overlayName, depth: state.historyStack.length },
+          ''
+        );
+      } catch {
+        // Ignorar en entornos sin soporte de history
+      }
+    } else {
+      pushOverlayHistory(overlayName);
+    }
+  };
+
+  const popOverlayHistory = (overlayName, { fromPopstate = false, keepHistoryEntry = false } = {}) => {
+    if (keepHistoryEntry) return;
+    const idx = state.historyStack.lastIndexOf(overlayName);
+    if (idx === -1) return;
+    state.historyStack.splice(idx, 1);
+
+    if (fromPopstate) return;
+    if (window.history && typeof window.history.back === 'function') {
+      state.pendingHistoryBacks += 1;
+      window.history.back();
+    }
+  };
+
+  const handlePopstate = () => {
+    if (state.pendingHistoryBacks > 0) {
+      state.pendingHistoryBacks -= 1;
+      return;
+    }
+
+    // Cerrar el overlay superior al presionar "Atrás" en el celular
+    if (state.sizeGuideOpen) {
+      closeSizeGuideModal({ fromPopstate: true });
+    } else if (state.cartOpen) {
+      closeCartDrawer({ fromPopstate: true });
+    } else if (state.modal.isOpen) {
+      closeProductModal({ fromPopstate: true });
+    }
   };
 
   // Cola con concurrencia controlada para evitar HTTP 429 de Google Drive
@@ -603,6 +668,12 @@ window.AlklaApp = (() => {
       if (exactIdx !== -1) return exactIdx;
     }
 
+    // Si el modelo tiene una variante marcada como "Nuevo ingreso", mostrarla primero
+    if (product.isNew) {
+      const newIdx = product.variants.findIndex((variant) => variant.isNew);
+      if (newIdx !== -1) return newIdx;
+    }
+
     return 0;
   };
 
@@ -717,6 +788,13 @@ window.AlklaApp = (() => {
         badge.className = 'card-badge';
         badge.textContent = `${product.variants.length} colores`;
         media.appendChild(badge);
+      }
+
+      if (product.isNew) {
+        const newBadge = document.createElement('span');
+        newBadge.className = 'card-badge card-badge--new';
+        newBadge.textContent = 'Nuevo ingreso';
+        media.appendChild(newBadge);
       }
 
       // Cuerpo de tarjeta
@@ -879,6 +957,13 @@ window.AlklaApp = (() => {
       label.textContent = v.color;
       btn.appendChild(label);
 
+      if (v.isNew) {
+        const newTag = document.createElement('span');
+        newTag.className = 'color-new-tag';
+        newTag.textContent = 'Nuevo';
+        btn.appendChild(newTag);
+      }
+
       btn.addEventListener('click', () => {
         if (state.modal.variantIndex === idx) return;
         state.modal.variantIndex = idx;
@@ -964,13 +1049,15 @@ window.AlklaApp = (() => {
 
     dom.modalBackdrop.hidden = false;
     syncBodyScrollLock();
+    pushOverlayHistory('product');
     dom.modalClose.focus();
   };
 
   /**
    * Cierra el modal de producto y restaura el foco.
+   * @param {{ fromPopstate?: boolean, keepHistoryEntry?: boolean }} [options]
    */
-  const closeProductModal = () => {
+  const closeProductModal = (options = {}) => {
     if (!state.modal.isOpen) return;
     state.modal.isOpen = false;
     state.modal.product = null;
@@ -979,6 +1066,7 @@ window.AlklaApp = (() => {
 
     dom.modalBackdrop.hidden = true;
     syncBodyScrollLock();
+    popOverlayHistory('product', options);
 
     if (
       state.modal.lastFocusedElement &&
@@ -1282,8 +1370,9 @@ window.AlklaApp = (() => {
 
   const openCartDrawer = () => {
     if (!dom.cartDrawer || state.cartOpen) return;
-    if (state.modal.isOpen) {
-      closeProductModal();
+    const switchedFromProduct = state.modal.isOpen;
+    if (switchedFromProduct) {
+      closeProductModal({ keepHistoryEntry: true });
     }
     if (dom.cartToast) {
       dom.cartToast.hidden = true;
@@ -1294,14 +1383,20 @@ window.AlklaApp = (() => {
     renderCartDrawer();
     dom.cartDrawer.hidden = false;
     syncBodyScrollLock();
+    if (switchedFromProduct) {
+      replaceOverlayHistory('cart');
+    } else {
+      pushOverlayHistory('cart');
+    }
     if (dom.cartClose) dom.cartClose.focus();
   };
 
-  const closeCartDrawer = () => {
+  const closeCartDrawer = (options = {}) => {
     if (!dom.cartDrawer || !state.cartOpen) return;
     state.cartOpen = false;
     dom.cartDrawer.hidden = true;
     syncBodyScrollLock();
+    popOverlayHistory('cart', options);
 
     if (
       state.cartLastFocusedElement &&
@@ -1327,14 +1422,16 @@ window.AlklaApp = (() => {
     state.sizeGuideOpen = true;
     dom.sizeGuideModal.hidden = false;
     syncBodyScrollLock();
+    pushOverlayHistory('size-guide');
     if (dom.sizeGuideClose) dom.sizeGuideClose.focus();
   };
 
-  const closeSizeGuideModal = () => {
+  const closeSizeGuideModal = (options = {}) => {
     if (!dom.sizeGuideModal || !state.sizeGuideOpen) return;
     state.sizeGuideOpen = false;
     dom.sizeGuideModal.hidden = true;
     syncBodyScrollLock();
+    popOverlayHistory('size-guide', options);
 
     if (
       state.sizeGuideLastFocusedElement &&
@@ -1661,6 +1758,8 @@ window.AlklaApp = (() => {
         }
       });
     }
+
+    window.addEventListener('popstate', handlePopstate);
 
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;

@@ -278,6 +278,39 @@ window.AlklaSheets = (() => {
   };
 
   /**
+   * Genera un hash FNV-1a de 32 bits en hexadecimal (8 caracteres) para
+   * identificar variantes de zapatillas de forma compacta y estable.
+   * @param {string} input
+   * @returns {string}
+   */
+  const hashKey = (input) => {
+    let hash = 0x811c9dc5;
+    const str = String(input || '');
+    for (let i = 0; i < str.length; i += 1) {
+      hash ^= str.charCodeAt(i);
+      hash = Math.imul(hash, 0x01000193);
+    }
+    return (hash >>> 0).toString(16).padStart(8, '0');
+  };
+
+  /**
+   * Determina si un campo opcional de texto representa verdadero ("SI", "TRUE", "1").
+   * @param {string} value
+   * @returns {boolean}
+   */
+  const isTruthyFlag = (value) =>
+    ['si', 'true', '1', 's', 'yes', 'nuevo', 'nueva'].includes(normalizeKey(value));
+
+  // Snapshot compacto del catálogo vigente en IMAGE_CACHE_VERSION = '3'.
+  // Cuando se incrementa IMAGE_CACHE_VERSION (ej. '3' -> '4'), permite marcar
+  // automáticamente como "Nuevo ingreso" las zapatillas agregadas incluso para
+  // visitantes nuevos sin historial previo en localStorage.
+  const CATALOG_VERSION_STORAGE_KEY = 'alkla_catalog_version_v1';
+  const BUILT_IN_BASELINE_VERSION = '3';
+  const BUILT_IN_BASELINE_HASHES =
+    '5c378ec6,0755713b,f5e55cc4,21b02f88,9ef8331e,87f22428,5d3a62bb,680f6af9,4c5fc0f2,785af01a,5ba82d20,ef2c9427,adad6fb1,456f3e05,a75531f3,6cb57d23,3ef86a1d,e2a02f2f,1c925bc4,50653b01,17331a31,58b68aa4,de80b101,16c5c935,51cc931a,d408002f,b9ca1b85,59074a9c,87f573dc,307e7fef,0ce2c160,d718d850,59993e6b,ba4ac31a,05ef1ba4,c7fc106a,bd84023d,5d179c77,52582d2c,6377f18f,212b210f,85aacee3,fca2dae5,194c8bbd,193a97b1,5f882d7a,562aa60b,19c81b2c,ecf4575b,2bc0d670,02311724,c35b8a17,3f3da2c2,845716a2,64af05e7,33fce4c0,d31e5f5e,56076026,5d5524c5,71d147a2,16ab6947,d8ce9e17,46a11d05,92868af8,f7e3d4ce,f86c605d,f926d193,95e8a4ce,95867f92,27128f63,c9e5405f,c8783483,27dd47db,a8b935dc,5e3baafe,796ab355,95746288,8dc34d72,475cec52,4c7d059f,64f7b54c,142ab034,066b0556,48f2a358,e123466d,8c0c791d,8cedd99f,9fe7d1c4,90be5e93,f7fe96ee,8fd38b41,9b7107d9,e59052f4,01ce2513,4341401c,66b5c7a5,ba1eb961,235ce71f,7a71e6f1,dd975f4b,db4e89cf,f13d6625,8d9298d5,9992916a,ef0911c1,98ceb73f,993f973e,59311e37,599f5b9a,3f277d9e,d1803c4e,6f615bd5,d77feb96,68367914,23e597b1,cdd908a1,76a581c5,dc70d2cc,4bb10103,9bc08177,0af34bc5,6fa2c490,4555ea8e,a2d73ca0,da434a74,68e82f7d,f8b353e0,370408c7,4cdd926d,a551c42b,8ef6fa97,12e82591,88fbc980,a47a9a68,f6d494c7,edad2375,17618b8a,b96e66a5,fc3d2af9,ebcc7c05,e0cf3280,8ee6b24c,ac4eb723,af15c30f,9c2d7482,15f2391a,9407fa36,5189315c,1a497a02,1ed4b5d6,9da02d56,448a6ed9,5bea9890,3b443225,9d29dcb5,1af41d07,14f1e39a,818a4a8e,18c69617,77d4122c,3cfb3961,a3a8a34b,c9e9f3b1,2933eed1,ea4279df,cd7b8a78,537f50a5,75b57e72,7a3b077b,fb0719d4,7e7690f0,da71270b,2f098c6f,77725526,b9a1cb05,321b78b4,ac5efbeb,90aca0a6,05013f11,707ff507,c785cf66,b7bbe8dc,2b222495,5bb38d02,50fe9032,1952291d,068b9e2f,d08c2a5e,42cace28,d88f81e5,766de48f,a1937798,6cebad98,28ae30b7,8e508195,30dad8aa,c091c38b,edc4c660,53101953,45dc9e27,a8044bd7,e2f0aa34,e0129c19,db789a44,d803878d,cbba3473,34303b12,d2255b1f,0d55aba4,66a5ce41,d27c02d2,1dd1fbf6,3f906449,03293b7d,c8d8e3ec,7c880ba2,8b298a1a,0132a12c,4d4e9a40,e4316962,46e6a50a,6b85539d,a2a5faa0,75318840,3d2edaab,5c29436c,10cad3bd,89cffdcf,138d7333,cc5a4293,e358b5df,6bc18925,7298cd69,cdee8179,55ff1ffe,1d40910a,4e3ff43b,ee5ce02f,2a0aefa5,0f932e55,33737990,4528933e,cdaafee4,f43bc75e,f2916a69,8b728b4c,6aa76431,eeeb72f5,dac2a397,5cccc2e1,5ca8ca29,3e84b989,893496c8,35b96b7a,2b03c286,1d8fb778,4b3864da,96339f85,4b5e54b9,cfb62fb5,5ddc2e16,f941de55,f83f8303,49728bc9,93a1f0f9,25ea9faa,daa145f1,3b4f1e1b,9136aa6c,3b1f3932,467b007a,d56abb0c,ce8e418d,0a4ca7b0,f7d98a75,4b0b0444,5a48d56f,e3cb13f6,2ce1f6e4,6eb4f72b,8d22a96f,8a6815b7,6d406aa2,59c5c33e,195a066a,7cc2f456,074ab8ab,afc25fb0,b506f59c,8eed9f7e,df01b8ca,5f85a018,cf67d74a,b0f5359b,ee1e0b2c,9ec8aeb0,37f618f2,11f501ea,b668ecfe,d3402242,f47c9da5,4186aea7,25b64b74,f6004e91,cd6554ad,6e3b095a,96903990,5d489d19,6fcaa238,29dd033c,fc9ed5f3,90b571b2,b8eeb183,9e08393f,2d2434a0,8781530f,9399e137,4232b665,c6a66beb,d5361695,d04e5298,359b835e,98d04dd9,ec0c29d4,a3ef0dba,113c7827,d730d192,bceee981,330e80f8,df9ca6b2,2d615d05,77194dc7,edb9ac4a,f8da22f9,9676797a,a3043579,087ba98f,15c40dc1,18d5ffbc,3a494e6c,180941b8,a63bcc6f,9b4c3cd2,9e637035,15f25e06,aac69862,a8817962,fe09a749,a036d8ee,9f90be01,b17304b9,b0ed6f19,bc0d6fd0,8cfea367,9563c8c2,1b2953dc,590293c8,0cf9b3ce,e5219cc4,c012f2e6,d0143f00,28aa5e7a,48d17e29,fe920a83,e57a5d8c,0ca302f1,dd3daede,0480a4b9,0734dabf,03f60bad,cb973493,aade182b,1fa1d571,b31fb9f9,373ae4cc,e50312c4,6c8a63b2,c90db50d,03e9e3da,fd814daf,1a5367c7,cf08d738,098d2022,311b9b10,3cce3b47,266544ad,09f62260,d10a9e79,4214b0c6,63bc2151,09c3a5cc,3e9794e6,f0eec0fd'.split(',');
+
+  /**
    * Agrupa filas con exactamente el mismo "modelo" en una sola tarjeta con
    * múltiples variantes. Las filas con el mismo "modelo" y mismo "color" se
    * unifican en una sola entrada combinando sus talles sin duplicados.
@@ -299,8 +332,15 @@ window.AlklaSheets = (() => {
       const priceLabel = formatPrice(row.precio ?? row.price ?? '');
       const sizes = parseSizes(row.talles ?? row.talle ?? row.sizes ?? '');
       const rawImage = row.imagen ?? row.foto ?? row.image ?? '';
+      const driveId = extractDriveFileId(rawImage);
       const imageCandidates = buildImageCandidateUrls(rawImage, imageVersion);
       const imageUrl = imageCandidates[0] || '';
+      const sheetVersion = String(row.version ?? row.lote ?? '').trim();
+      const sheetNewFlag = isTruthyFlag(row.nuevo ?? row.new ?? '');
+
+      // Huella estable por fila: usa el ID único de Drive o modelo|color
+      const fingerprintSource = driveId || `${modelName.toLowerCase()}|${colorName.toLowerCase()}`;
+      const fingerprint = hashKey(fingerprintSource);
 
       const modelKey = modelName; // Coincidencia exacta por modelo (recortado)
 
@@ -327,6 +367,15 @@ window.AlklaSheets = (() => {
         if (!existingVariant.price && priceLabel) {
           existingVariant.price = priceLabel;
         }
+        if (fingerprint && !existingVariant.fingerprints.includes(fingerprint)) {
+          existingVariant.fingerprints.push(fingerprint);
+        }
+        if (sheetVersion) {
+          existingVariant.sheetVersions.push(sheetVersion);
+        }
+        if (sheetNewFlag) {
+          existingVariant.sheetNewFlag = true;
+        }
       } else {
         product.variants.push({
           color: colorName,
@@ -335,6 +384,10 @@ window.AlklaSheets = (() => {
           sizes,
           image: imageUrl,
           imageFallbacks: imageCandidates,
+          fingerprints: fingerprint ? [fingerprint] : [],
+          sheetVersions: sheetVersion ? [sheetVersion] : [],
+          sheetNewFlag,
+          isNew: false,
         });
       }
     });
@@ -353,6 +406,140 @@ window.AlklaSheets = (() => {
         ...product,
         allSizes: sortSizes(Array.from(sizeSet)),
         allColors: colorList,
+        isNew: false,
+      };
+    });
+  };
+
+  const readVersionState = () => {
+    try {
+      const raw = window.localStorage.getItem(CATALOG_VERSION_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const writeVersionState = (payload) => {
+    try {
+      window.localStorage.setItem(CATALOG_VERSION_STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignorar errores de almacenamiento o navegación privada
+    }
+  };
+
+  /**
+   * Marca como "Nuevo ingreso" las zapatillas incorporadas a partir del cambio
+   * de IMAGE_CACHE_VERSION (comparando contra el lote de la versión anterior o
+   * contra la columna opcional "version"/"nuevo" de Google Sheets).
+   * @param {Array<Object>} products
+   * @param {string} currentVersion
+   * @param {boolean} isDemo
+   * @returns {Array<Object>}
+   */
+  const markNewArrivals = (products, currentVersion, isDemo) => {
+    const version = String(currentVersion || '').trim();
+    const allCurrentHashes = [];
+    let hasAnySheetVersion = false;
+
+    products.forEach((product) => {
+      product.variants.forEach((variant) => {
+        if (variant.sheetVersions && variant.sheetVersions.length > 0) {
+          hasAnySheetVersion = true;
+        }
+        (variant.fingerprints || []).forEach((fp) => {
+          if (!allCurrentHashes.includes(fp)) {
+            allCurrentHashes.push(fp);
+          }
+        });
+      });
+    });
+
+    // 1) Si la planilla incluye la columna opcional "version", se usa directamente
+    //    comparando cada fila contra IMAGE_CACHE_VERSION.
+    if (hasAnySheetVersion) {
+      return products.map((product) => {
+        const variants = product.variants.map((variant) => ({
+          ...variant,
+          isNew: Boolean(
+            variant.sheetNewFlag ||
+              (version && variant.sheetVersions && variant.sheetVersions.includes(version))
+          ),
+        }));
+        return {
+          ...product,
+          variants,
+          isNew: variants.some((v) => v.isNew),
+        };
+      });
+    }
+
+    // 2) Detección automática ligada al cambio de IMAGE_CACHE_VERSION
+    let baselineHashes = allCurrentHashes;
+
+    if (!isDemo && version) {
+      const stored = readVersionState();
+
+      if (stored && stored.version === version && Array.isArray(stored.baselineHashes)) {
+        baselineHashes = stored.baselineHashes;
+        writeVersionState({
+          version,
+          baselineHashes,
+          latestHashes: allCurrentHashes,
+        });
+      } else if (
+        stored &&
+        stored.version !== version &&
+        Array.isArray(stored.latestHashes) &&
+        stored.latestHashes.length > 0
+      ) {
+        // Cambió IMAGE_CACHE_VERSION en un visitante recurrente:
+        // todo lo existente en la versión previa pasa a ser la línea base.
+        baselineHashes = stored.latestHashes;
+        writeVersionState({
+          version,
+          baselineHashes,
+          latestHashes: allCurrentHashes,
+        });
+      } else if (version !== BUILT_IN_BASELINE_VERSION) {
+        // Primera visita luego de subir IMAGE_CACHE_VERSION respecto a la base v3:
+        // las zapatillas nuevas respecto al catálogo v3 se marcan como "Nuevo ingreso".
+        baselineHashes = BUILT_IN_BASELINE_HASHES;
+        writeVersionState({
+          version,
+          baselineHashes,
+          latestHashes: allCurrentHashes,
+        });
+      } else {
+        // Versión base inicial ('3'): guarda el catálogo actual como referencia.
+        baselineHashes = allCurrentHashes;
+        writeVersionState({
+          version,
+          baselineHashes,
+          latestHashes: allCurrentHashes,
+        });
+      }
+    }
+
+    const baselineSet = new Set(baselineHashes);
+
+    return products.map((product) => {
+      const variants = product.variants.map((variant) => {
+        const isNewByVersion = (variant.fingerprints || []).some(
+          (fp) => !baselineSet.has(fp)
+        );
+        return {
+          ...variant,
+          isNew: Boolean(variant.sheetNewFlag || isNewByVersion),
+        };
+      });
+
+      return {
+        ...product,
+        variants,
+        isNew: variants.some((v) => v.isNew),
       };
     });
   };
@@ -385,7 +572,8 @@ window.AlklaSheets = (() => {
     if (isUsingMockData(config)) {
       // Breve pausa para lucir la transición limpia del skeleton loader
       await new Promise((resolve) => setTimeout(resolve, 220));
-      const products = groupRowsByModel(config.MOCK_PRODUCTS || [], imageVersion);
+      const groupedMock = groupRowsByModel(config.MOCK_PRODUCTS || [], imageVersion);
+      const products = markNewArrivals(groupedMock, imageVersion, true);
       return { products, isDemo: true };
     }
 
@@ -414,13 +602,15 @@ window.AlklaSheets = (() => {
 
     const csvText = await response.text();
     const parsedRows = parseCSV(csvText);
-    const products = groupRowsByModel(parsedRows, imageVersion);
+    const grouped = groupRowsByModel(parsedRows, imageVersion);
+    const products = markNewArrivals(grouped, imageVersion, false);
 
     return { products, isDemo: false };
   };
 
   return {
     normalizeKey,
+    hashKey,
     extractDriveFileId,
     normalizeDriveImageUrl,
     buildImageCandidateUrls,
@@ -429,6 +619,7 @@ window.AlklaSheets = (() => {
     parseSizes,
     sortSizes,
     groupRowsByModel,
+    markNewArrivals,
     isUsingMockData,
     loadCatalog,
   };
