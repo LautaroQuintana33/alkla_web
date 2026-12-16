@@ -115,6 +115,26 @@ window.AlklaApp = (() => {
       selectedSize: null,
       lastFocusedElement: null,
     },
+    zoom: {
+      isOpen: false,
+      scale: 1,
+      minScale: 1,
+      maxScale: 4,
+      x: 0,
+      y: 0,
+      isDragging: false,
+      dragMoved: false,
+      dragStartX: 0,
+      dragStartY: 0,
+      originX: 0,
+      originY: 0,
+      pinchStartDist: 0,
+      pinchStartScale: 1,
+      pinchLastMidX: 0,
+      pinchLastMidY: 0,
+      lastTapTime: 0,
+      lastFocusedElement: null,
+    },
   };
 
   // Referencias al DOM
@@ -150,8 +170,10 @@ window.AlklaApp = (() => {
     // Modal de producto
     modalBackdrop: document.getElementById('product-modal'),
     modalClose: document.getElementById('modal-close'),
+    modalImageFrame: document.getElementById('modal-image-frame'),
     modalImage: document.getElementById('modal-image'),
     modalImageBadge: document.getElementById('modal-image-badge'),
+    modalZoomBtn: document.getElementById('modal-zoom-btn'),
     modalTitle: document.getElementById('modal-title'),
     modalPrice: document.getElementById('modal-price'),
     modalSelectedColor: document.getElementById('modal-selected-color'),
@@ -188,6 +210,17 @@ window.AlklaApp = (() => {
     policySizeGuideBtn: document.getElementById('policy-size-guide-btn'),
     sizeGuideModal: document.getElementById('size-guide-modal'),
     sizeGuideClose: document.getElementById('size-guide-close'),
+    // Visor con Zoom
+    zoomModal: document.getElementById('image-zoom-modal'),
+    zoomClose: document.getElementById('zoom-close'),
+    zoomTitle: document.getElementById('zoom-title'),
+    zoomSubtitle: document.getElementById('zoom-subtitle'),
+    zoomStage: document.getElementById('zoom-stage'),
+    zoomImage: document.getElementById('zoom-image'),
+    zoomOutBtn: document.getElementById('zoom-out-btn'),
+    zoomInBtn: document.getElementById('zoom-in-btn'),
+    zoomLevelBtn: document.getElementById('zoom-level'),
+    zoomResetBtn: document.getElementById('zoom-reset-btn'),
   };
 
   /**
@@ -288,7 +321,8 @@ window.AlklaApp = (() => {
    * Sincroniza la clase body.modal-open según haya algún modal/drawer abierto.
    */
   const syncBodyScrollLock = () => {
-    const shouldLock = state.modal.isOpen || state.cartOpen || state.sizeGuideOpen;
+    const shouldLock =
+      state.modal.isOpen || state.cartOpen || state.sizeGuideOpen || state.zoom.isOpen;
     document.body.classList.toggle('modal-open', shouldLock);
   };
 
@@ -346,7 +380,9 @@ window.AlklaApp = (() => {
     }
 
     // Cerrar el overlay superior al presionar "Atrás" en el celular
-    if (state.sizeGuideOpen) {
+    if (state.zoom.isOpen) {
+      closeImageZoom({ fromPopstate: true });
+    } else if (state.sizeGuideOpen) {
       closeSizeGuideModal({ fromPopstate: true });
     } else if (state.cartOpen) {
       closeCartDrawer({ fromPopstate: true });
@@ -1507,6 +1543,332 @@ window.AlklaApp = (() => {
   };
 
   // ==========================================================================
+  // Visor Interactivo con Zoom (PC: rueda/arrastre/doble clic · Móvil: pellizco)
+  // ==========================================================================
+
+  const clampZoomOffsets = (x, y, scale) => {
+    if (scale <= 1.001 || !dom.zoomStage || !dom.zoomImage) {
+      return { x: 0, y: 0 };
+    }
+    const stageRect = dom.zoomStage.getBoundingClientRect();
+    const baseW = dom.zoomImage.offsetWidth || stageRect.width;
+    const baseH = dom.zoomImage.offsetHeight || stageRect.height;
+
+    const maxX = Math.max(0, (baseW * scale - stageRect.width) / 2);
+    const maxY = Math.max(0, (baseH * scale - stageRect.height) / 2);
+
+    return {
+      x: Math.min(maxX, Math.max(-maxX, x)),
+      y: Math.min(maxY, Math.max(-maxY, y)),
+    };
+  };
+
+  const applyZoomTransform = () => {
+    if (!dom.zoomImage || !dom.zoomStage) return;
+    const { scale, x, y, minScale, maxScale } = state.zoom;
+
+    dom.zoomImage.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
+    dom.zoomStage.classList.toggle('is-zoomed', scale > 1.01);
+
+    if (dom.zoomLevelBtn) {
+      dom.zoomLevelBtn.textContent = `${Math.round(scale * 100)}%`;
+    }
+    if (dom.zoomOutBtn) {
+      dom.zoomOutBtn.disabled = scale <= minScale + 0.01;
+    }
+    if (dom.zoomInBtn) {
+      dom.zoomInBtn.disabled = scale >= maxScale - 0.01;
+    }
+    if (dom.zoomResetBtn) {
+      dom.zoomResetBtn.disabled = scale <= minScale + 0.01;
+    }
+  };
+
+  const setZoomScale = (targetScale, anchorClientX = null, anchorClientY = null) => {
+    const z = state.zoom;
+    const prevScale = z.scale;
+    const nextScale = Math.min(z.maxScale, Math.max(z.minScale, targetScale));
+
+    let nextX = z.x;
+    let nextY = z.y;
+
+    if (
+      anchorClientX !== null &&
+      anchorClientY !== null &&
+      dom.zoomStage &&
+      prevScale > 0
+    ) {
+      const rect = dom.zoomStage.getBoundingClientRect();
+      const px = anchorClientX - (rect.left + rect.width / 2);
+      const py = anchorClientY - (rect.top + rect.height / 2);
+      const ratio = nextScale / prevScale;
+      nextX = px - (px - z.x) * ratio;
+      nextY = py - (py - z.y) * ratio;
+    }
+
+    const clamped = clampZoomOffsets(nextX, nextY, nextScale);
+    z.scale = nextScale;
+    z.x = clamped.x;
+    z.y = clamped.y;
+    applyZoomTransform();
+  };
+
+  const resetZoomTransform = () => {
+    state.zoom.scale = 1;
+    state.zoom.x = 0;
+    state.zoom.y = 0;
+    state.zoom.isDragging = false;
+    state.zoom.dragMoved = false;
+    if (dom.zoomStage) {
+      dom.zoomStage.classList.remove('is-dragging', 'is-pinching');
+    }
+    applyZoomTransform();
+  };
+
+  const openImageZoom = () => {
+    if (!dom.zoomModal || state.zoom.isOpen) return;
+    const { product, variantIndex } = state.modal;
+    if (!product) return;
+
+    const variant = product.variants[variantIndex] || product.variants[0];
+    const imageVersion = String(config?.IMAGE_CACHE_VERSION ?? '').trim();
+    const highResSources =
+      typeof sheets.buildZoomImageUrls === 'function'
+        ? sheets.buildZoomImageUrls(variant.image, imageVersion)
+        : variant.imageFallbacks || variant.image;
+
+    state.zoom.lastFocusedElement = document.activeElement;
+    state.zoom.isOpen = true;
+    resetZoomTransform();
+
+    if (dom.zoomTitle) dom.zoomTitle.textContent = product.model;
+    if (dom.zoomSubtitle) dom.zoomSubtitle.textContent = variant.color;
+
+    applyImageWithFallback(
+      dom.zoomImage,
+      highResSources.length > 0 ? highResSources : variant.imageFallbacks || variant.image,
+      `${product.model} — ${variant.color} (ampliada)`,
+      { priority: true }
+    );
+
+    dom.zoomModal.hidden = false;
+    syncBodyScrollLock();
+    pushOverlayHistory('image-zoom');
+    if (dom.zoomClose) dom.zoomClose.focus();
+  };
+
+  const closeImageZoom = (options = {}) => {
+    if (!dom.zoomModal || !state.zoom.isOpen) return;
+    state.zoom.isOpen = false;
+    resetZoomTransform();
+    dom.zoomModal.hidden = true;
+    syncBodyScrollLock();
+    popOverlayHistory('image-zoom', options);
+
+    if (
+      state.zoom.lastFocusedElement &&
+      typeof state.zoom.lastFocusedElement.focus === 'function'
+    ) {
+      state.zoom.lastFocusedElement.focus();
+    }
+  };
+
+  const getTouchDistance = (t1, t2) =>
+    Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+  const bindZoomInteractions = () => {
+    if (!dom.zoomStage || !dom.zoomImage) return;
+
+    // Rueda del mouse en PC
+    dom.zoomStage.addEventListener(
+      'wheel',
+      (event) => {
+        if (!state.zoom.isOpen) return;
+        event.preventDefault();
+        const factor = event.deltaY < 0 ? 1.18 : 1 / 1.18;
+        setZoomScale(state.zoom.scale * factor, event.clientX, event.clientY);
+      },
+      { passive: false }
+    );
+
+    // Doble clic en PC para alternar zoom rápido
+    dom.zoomImage.addEventListener('dblclick', (event) => {
+      if (!state.zoom.isOpen) return;
+      event.preventDefault();
+      if (state.zoom.scale > 1.05) {
+        resetZoomTransform();
+      } else {
+        setZoomScale(2.4, event.clientX, event.clientY);
+      }
+    });
+
+    // Arrastre con mouse (paneo cuando hay zoom)
+    dom.zoomStage.addEventListener('mousedown', (event) => {
+      if (!state.zoom.isOpen || event.button !== 0 || state.zoom.scale <= 1.01) return;
+      event.preventDefault();
+      state.zoom.isDragging = true;
+      state.zoom.dragMoved = false;
+      state.zoom.dragStartX = event.clientX;
+      state.zoom.dragStartY = event.clientY;
+      state.zoom.originX = state.zoom.x;
+      state.zoom.originY = state.zoom.y;
+      dom.zoomStage.classList.add('is-dragging');
+    });
+
+    window.addEventListener('mousemove', (event) => {
+      if (!state.zoom.isDragging) return;
+      const dx = event.clientX - state.zoom.dragStartX;
+      const dy = event.clientY - state.zoom.dragStartY;
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+        state.zoom.dragMoved = true;
+      }
+      const clamped = clampZoomOffsets(
+        state.zoom.originX + dx,
+        state.zoom.originY + dy,
+        state.zoom.scale
+      );
+      state.zoom.x = clamped.x;
+      state.zoom.y = clamped.y;
+      applyZoomTransform();
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (!state.zoom.isDragging) return;
+      state.zoom.isDragging = false;
+      dom.zoomStage.classList.remove('is-dragging');
+    });
+
+    // Clic en el fondo oscuro (sin zoom ni arrastre) cierra el visor
+    dom.zoomStage.addEventListener('click', (event) => {
+      if (state.zoom.dragMoved) {
+        state.zoom.dragMoved = false;
+        return;
+      }
+      if (event.target === dom.zoomStage && state.zoom.scale <= 1.01) {
+        closeImageZoom();
+      }
+    });
+
+    // Gestos táctiles en celular: pellizco (2 dedos), arrastre (1 dedo) y doble toque
+    dom.zoomStage.addEventListener(
+      'touchstart',
+      (event) => {
+        if (!state.zoom.isOpen) return;
+
+        if (event.touches.length === 2) {
+          event.preventDefault();
+          const [t1, t2] = event.touches;
+          state.zoom.isDragging = false;
+          state.zoom.pinchStartDist = getTouchDistance(t1, t2);
+          state.zoom.pinchStartScale = state.zoom.scale;
+          state.zoom.pinchLastMidX = (t1.clientX + t2.clientX) / 2;
+          state.zoom.pinchLastMidY = (t1.clientY + t2.clientY) / 2;
+          dom.zoomStage.classList.add('is-pinching');
+          return;
+        }
+
+        if (event.touches.length === 1) {
+          const touch = event.touches[0];
+          const now = Date.now();
+          if (now - state.zoom.lastTapTime < 280) {
+            event.preventDefault();
+            state.zoom.lastTapTime = 0;
+            if (state.zoom.scale > 1.05) {
+              resetZoomTransform();
+            } else {
+              setZoomScale(2.4, touch.clientX, touch.clientY);
+            }
+            return;
+          }
+          state.zoom.lastTapTime = now;
+
+          if (state.zoom.scale > 1.01) {
+            state.zoom.isDragging = true;
+            state.zoom.dragMoved = false;
+            state.zoom.dragStartX = touch.clientX;
+            state.zoom.dragStartY = touch.clientY;
+            state.zoom.originX = state.zoom.x;
+            state.zoom.originY = state.zoom.y;
+            dom.zoomStage.classList.add('is-dragging');
+          }
+        }
+      },
+      { passive: false }
+    );
+
+    dom.zoomStage.addEventListener(
+      'touchmove',
+      (event) => {
+        if (!state.zoom.isOpen) return;
+
+        if (event.touches.length === 2 && state.zoom.pinchStartDist > 0) {
+          event.preventDefault();
+          const [t1, t2] = event.touches;
+          const dist = getTouchDistance(t1, t2);
+          const midX = (t1.clientX + t2.clientX) / 2;
+          const midY = (t1.clientY + t2.clientY) / 2;
+          const targetScale = state.zoom.pinchStartScale * (dist / state.zoom.pinchStartDist);
+
+          // Sumar el desplazamiento del punto medio de los dedos
+          state.zoom.x += midX - state.zoom.pinchLastMidX;
+          state.zoom.y += midY - state.zoom.pinchLastMidY;
+          state.zoom.pinchLastMidX = midX;
+          state.zoom.pinchLastMidY = midY;
+
+          setZoomScale(targetScale, midX, midY);
+          return;
+        }
+
+        if (event.touches.length === 1 && state.zoom.isDragging) {
+          event.preventDefault();
+          const touch = event.touches[0];
+          const dx = touch.clientX - state.zoom.dragStartX;
+          const dy = touch.clientY - state.zoom.dragStartY;
+          if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+            state.zoom.dragMoved = true;
+          }
+          const clamped = clampZoomOffsets(
+            state.zoom.originX + dx,
+            state.zoom.originY + dy,
+            state.zoom.scale
+          );
+          state.zoom.x = clamped.x;
+          state.zoom.y = clamped.y;
+          applyZoomTransform();
+        }
+      },
+      { passive: false }
+    );
+
+    dom.zoomStage.addEventListener('touchend', (event) => {
+      if (event.touches.length < 2) {
+        state.zoom.pinchStartDist = 0;
+        dom.zoomStage.classList.remove('is-pinching');
+      }
+      if (event.touches.length === 0) {
+        state.zoom.isDragging = false;
+        dom.zoomStage.classList.remove('is-dragging');
+      } else if (event.touches.length === 1 && state.zoom.scale > 1.01) {
+        // Transición suave de 2 dedos a 1 dedo sin salto
+        const touch = event.touches[0];
+        state.zoom.isDragging = true;
+        state.zoom.dragStartX = touch.clientX;
+        state.zoom.dragStartY = touch.clientY;
+        state.zoom.originX = state.zoom.x;
+        state.zoom.originY = state.zoom.y;
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (!state.zoom.isOpen) return;
+      const clamped = clampZoomOffsets(state.zoom.x, state.zoom.y, state.zoom.scale);
+      state.zoom.x = clamped.x;
+      state.zoom.y = clamped.y;
+      applyZoomTransform();
+    });
+  };
+
+  // ==========================================================================
   // Carrusel de Banners Editoriales
   // ==========================================================================
 
@@ -1545,7 +1907,8 @@ window.AlklaApp = (() => {
         !state.slider.isPaused &&
         !state.modal.isOpen &&
         !state.cartOpen &&
-        !state.sizeGuideOpen
+        !state.sizeGuideOpen &&
+        !state.zoom.isOpen
       ) {
         goToSlide(state.slider.currentIndex + 1);
       }
@@ -1778,6 +2141,36 @@ window.AlklaApp = (() => {
     if (dom.modalAddCartBtn) {
       dom.modalAddCartBtn.addEventListener('click', handleAddToCartClick);
     }
+    if (dom.modalZoomBtn) {
+      dom.modalZoomBtn.addEventListener('click', openImageZoom);
+    }
+    if (dom.modalImageFrame) {
+      dom.modalImageFrame.addEventListener('click', openImageZoom);
+      dom.modalImageFrame.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          openImageZoom();
+        }
+      });
+    }
+
+    // Eventos del visor de Zoom
+    if (dom.zoomClose) {
+      dom.zoomClose.addEventListener('click', closeImageZoom);
+    }
+    if (dom.zoomInBtn) {
+      dom.zoomInBtn.addEventListener('click', () => setZoomScale(state.zoom.scale + 0.6));
+    }
+    if (dom.zoomOutBtn) {
+      dom.zoomOutBtn.addEventListener('click', () => setZoomScale(state.zoom.scale - 0.6));
+    }
+    if (dom.zoomLevelBtn) {
+      dom.zoomLevelBtn.addEventListener('click', resetZoomTransform);
+    }
+    if (dom.zoomResetBtn) {
+      dom.zoomResetBtn.addEventListener('click', resetZoomTransform);
+    }
+    bindZoomInteractions();
 
     dom.modalBackdrop.addEventListener('click', (event) => {
       if (event.target === dom.modalBackdrop) {
@@ -1839,6 +2232,22 @@ window.AlklaApp = (() => {
     window.addEventListener('popstate', handlePopstate);
 
     document.addEventListener('keydown', (event) => {
+      if (state.zoom.isOpen) {
+        if (event.key === 'Escape') {
+          closeImageZoom();
+        } else if (event.key === '+' || event.key === '=') {
+          event.preventDefault();
+          setZoomScale(state.zoom.scale + 0.6);
+        } else if (event.key === '-') {
+          event.preventDefault();
+          setZoomScale(state.zoom.scale - 0.6);
+        } else if (event.key === '0') {
+          event.preventDefault();
+          resetZoomTransform();
+        }
+        return;
+      }
+
       if (event.key !== 'Escape') return;
       if (state.sizeGuideOpen) {
         closeSizeGuideModal();

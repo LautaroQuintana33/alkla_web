@@ -20,7 +20,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@500;600;700;800&display=swap"
     rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=11" />
+  <link rel="stylesheet" href="css/styles.css?v=12" />
 </head>
 
 <body>
@@ -396,10 +396,22 @@
       <div class="modal-content">
         <!-- Columna de imagen -->
         <div class="modal-media">
-          <div class="modal-image-frame">
+          <div class="modal-image-frame" id="modal-image-frame" role="button" tabindex="0"
+            aria-label="Ampliar foto de la zapatilla con zoom">
             <img id="modal-image" class="modal-image" alt="" loading="eager" />
           </div>
           <span class="modal-color-pill" id="modal-image-badge"></span>
+          <button type="button" class="modal-zoom-btn" id="modal-zoom-btn" aria-label="Hacer zoom en la imagen"
+            aria-haspopup="dialog" aria-controls="image-zoom-modal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              <line x1="11" y1="8" x2="11" y2="14"></line>
+              <line x1="8" y1="11" x2="14" y2="11"></line>
+            </svg>
+            <span>Zoom</span>
+          </button>
         </div>
 
         <!-- Columna de información y selectores -->
@@ -713,6 +725,51 @@
     </a>
   </nav>
 
+  <!-- Visor interactivo con Zoom de Imagen -->
+  <div class="zoom-backdrop" id="image-zoom-modal" role="dialog" aria-modal="true" aria-labelledby="zoom-title" hidden>
+    <div class="zoom-header">
+      <div class="zoom-caption">
+        <span class="zoom-title" id="zoom-title"></span>
+        <span class="zoom-subtitle" id="zoom-subtitle"></span>
+      </div>
+      <button type="button" class="zoom-close" id="zoom-close" aria-label="Cerrar zoom de imagen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+          stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div class="zoom-stage" id="zoom-stage">
+      <img id="zoom-image" class="zoom-image" alt="" draggable="false" />
+    </div>
+
+    <div class="zoom-toolbar">
+      <div class="zoom-controls" role="group" aria-label="Controles de zoom">
+        <button type="button" class="zoom-ctrl-btn" id="zoom-out-btn" aria-label="Alejar imagen" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+            stroke-linejoin="round" aria-hidden="true">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </button>
+
+        <button type="button" class="zoom-level-btn" id="zoom-level" aria-label="Restablecer zoom al 100%">100%</button>
+
+        <button type="button" class="zoom-ctrl-btn" id="zoom-in-btn" aria-label="Acercar imagen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+            stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </button>
+
+        <button type="button" class="zoom-reset-btn" id="zoom-reset-btn" disabled>Restablecer</button>
+      </div>
+      <p class="zoom-hint">Pellizcá, usá la rueda o hacé doble toque para acercar · Arrastrá para recorrer</p>
+    </div>
+  </div>
+
   <!-- Notificación rápida al agregar al carrito -->
   <div class="cart-toast" id="cart-toast" role="status" aria-live="polite" hidden>
     <span class="cart-toast-text" id="cart-toast-text">Agregado al carrito</span>
@@ -720,9 +777,9 @@
   </div>
 
   <!-- Scripts modulares (ordenados para funcionar tanto en servidor web como en archivo local) -->
-  <script defer src="js/config.js?v=10"></script>
-  <script defer src="js/sheets.js?v=10"></script>
-  <script defer src="js/app.js?v=10"></script>
+  <script defer src="js/config.js?v=12"></script>
+  <script defer src="js/sheets.js?v=12"></script>
+  <script defer src="js/app.js?v=12"></script>
 </body>
 
 </html>

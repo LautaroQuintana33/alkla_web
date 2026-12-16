@@ -16,10 +16,12 @@ window.ALKLA_CONFIG = (() => ({
   // ------------------------------------------------------------------------
   SHEET_CSV_URL: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT2x9ir2248BqyIEoJOu7x6iX9eSM08dbduTUXv3e4ewNVTkOgORJCTbFtp_01uh4-m7UbKaOD4-T6g/pub?output=csv',
 
-  // Versión de caché para imágenes de Google Drive.
-  // Si editás o reemplazás fotos manteniendo el mismo enlace de Drive,
-  // incrementá este valor (ej. '2' -> '3') para forzar su recarga inmediata.
-  IMAGE_CACHE_VERSION: '4',
+  // Versión de caché para imágenes de Google Drive y detección de "Nuevo ingreso".
+  // Cuando cargues zapatillas nuevas (o reemplaces fotos manteniendo el enlace),
+  // incrementá este valor (ej. '4' -> '5'): se recargan las fotos y las nuevas
+  // zapatillas aparecen automáticamente con la etiqueta "Nuevo ingreso".
+  // (Opcional: también podés usar una columna "version" en Sheets con este número.)
+  IMAGE_CACHE_VERSION: '5',
 
   // ------------------------------------------------------------------------
   // 2) NÚMERO DE WHATSAPP DE LA TIENDA
